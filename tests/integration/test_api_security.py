@@ -36,6 +36,23 @@ def test_mfa_required_for_privileged_roles(client, world):
     assert r.status_code == 401 and r.json()["error"] == "mfa_required"
 
 
+def test_auditor_without_mfa_gets_setup_only_session(client, admin_conn, world):
+    u = world.users["auditor_a"]
+    row = admin_conn.execute("select mfa_secret_enc from users where email = %s", (u["email"],)).fetchone()
+    admin_conn.execute("update users set mfa_enabled = false, mfa_secret_enc = null where email = %s", (u["email"],))
+    try:
+        r = client.post("/api/v1/auth/login", json={"email": u["email"], "password": PASSWORD})
+        assert r.status_code == 200
+        me = r.json()
+        assert me["mfa_required"] is True and me["mfa_ok"] is False
+        r = client.get("/api/v1/findings", headers={"X-Organization-Id": str(world.orgs["a"])})
+        assert r.status_code == 403  # session limitée à la configuration de la MFA
+    finally:
+        admin_conn.execute("update users set mfa_enabled = true, mfa_secret_enc = %s where email = %s",
+                           (row[0], u["email"]))
+        client.cookies.clear()
+
+
 def test_session_and_csrf(client, world):
     assert client.get("/api/v1/assets").status_code == 401
     login(client, world, "admin_a")

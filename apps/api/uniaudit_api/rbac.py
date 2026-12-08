@@ -10,7 +10,7 @@ ROLE_LABELS_FR = {
     "reader": "Lecteur (direction)",
     "external_auditor": "Auditeur externe",
 }
-PRIVILEGED_ROLES = {"org_admin"}  # MFA obligatoire (avec l'administrateur plateforme)
+PRIVILEGED_ROLES = {"org_admin", "auditor"}  # MFA obligatoire (avec l'administrateur plateforme)
 
 A, AU, T, R, X = "org_admin", "auditor", "tech_lead", "reader", "external_auditor"
 
