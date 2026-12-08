@@ -1,0 +1,37 @@
+id: WEB-15
+version: 1
+title: Messages d'erreur sans fuite technique
+target: web
+access_level: external
+severity: 2
+weight: 2
+mvp: true
+frameworks:
+  owasp:
+  - A05
+  iso27002:
+  - '8.9'
+verification:
+  connector: http
+  check: error_leak
+  expected:
+    empty_list: true
+  params:
+    patterns:
+    - Traceback \(most recent call last\)
+    - Fatal error:.* on line
+    - Warning:.* on line
+    - 'Stack trace:'
+    - at [a-zA-Z0-9_.$]+\([A-Za-z0-9_]+\.java:\d+\)
+    - SQLSTATE\[
+    - Microsoft OLE DB
+    - Whitelabel Error Page
+    - DEBUG = True
+    - Werkzeug Debugger
+    - System\.Web\.HttpException
+risk: Les traces d'erreur révèlent chemins, versions et requêtes utiles à un attaquant.
+recommendation: Désactiver l'affichage des erreurs en production (display_errors Off, DEBUG=False) et utiliser des
+  pages génériques.
+profiles:
+- pme
+- ecommerce

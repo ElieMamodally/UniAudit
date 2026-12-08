@@ -1,0 +1,19 @@
+id: WEB-06
+version: 1
+title: Chaîne de certification complète
+target: web
+access_level: external
+severity: 2
+weight: 2
+mvp: true
+frameworks:
+  iso27002:
+  - '8.24'
+verification:
+  connector: tls
+  check: certificate_chain
+risk: Une chaîne incomplète provoque des erreurs sur certains clients et peut masquer un certificat non fiable.
+recommendation: Servir le certificat accompagné de tous les certificats intermédiaires (fullchain).
+profiles:
+- pme
+- ecommerce

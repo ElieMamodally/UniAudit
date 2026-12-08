@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}
+<h2>Registre des preuves</h2>
+<p class="small">Chaque preuve est stockée en ajout seul. Son empreinte SHA-256 est calculée sur la représentation JSON canonique (clés triées, UTF-8) du document de preuve et peut être recalculée à partir de l'export.</p>
+<table><tr><th style="width:18%">Date (UTC)</th><th style="width:16%">Actif</th><th style="width:10%">Contrôle</th><th style="width:12%">Statut</th><th>SHA-256</th></tr>
+{% for r, e, a in evidences %}<tr><td>{{ r.checked_at|dt }}</td><td>{{ a.name }}</td><td>{{ r.control_code }}</td><td>{{ status_fr[r.status] }}</td><td class="hash">{{ e.sha256 }}</td></tr>{% endfor %}</table>
+{% endblock %}

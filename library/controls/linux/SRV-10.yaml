@@ -1,0 +1,26 @@
+id: SRV-10
+version: 1
+title: Ports ouverts conformes à la liste autorisée
+target: linux
+access_level: ssh_readonly
+severity: 4
+weight: 4
+mvp: true
+frameworks:
+  iso27002:
+  - '8.20'
+verification:
+  connector: ssh
+  check: listening_ports
+  expected:
+    subset_of: ${allowed_ports}
+  params:
+    allowed_ports:
+    - 22
+    - 80
+    - 443
+risk: Un port non prévu expose un service potentiellement vulnérable ou d'administration.
+recommendation: Fermer ou filtrer les ports non autorisés ; mettre à jour la liste autorisée si le besoin est légitime.
+profiles:
+- pme
+- ecommerce

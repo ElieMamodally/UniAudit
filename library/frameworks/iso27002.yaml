@@ -1,0 +1,18 @@
+code: iso27002
+title: ISO/IEC 27002
+version: '2022'
+clauses:
+  '5.15': Contrôle d'accès
+  '5.17': Informations d'authentification
+  '5.18': Droits d'accès
+  '8.2': Droits d'accès privilégiés
+  '8.5': Authentification sécurisée
+  '8.8': Gestion des vulnérabilités techniques
+  '8.9': Gestion de la configuration
+  '8.13': Sauvegarde des informations
+  '8.15': Journalisation
+  '8.16': Activités de surveillance
+  '8.17': Synchronisation des horloges
+  '8.20': Sécurité des réseaux
+  '8.24': Utilisation de la cryptographie
+  '8.26': Exigences de sécurité des applications

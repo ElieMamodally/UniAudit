@@ -1,0 +1,23 @@
+id: WEB-01
+version: 1
+title: Redirection HTTP vers HTTPS
+target: web
+access_level: external
+severity: 4
+weight: 4
+mvp: true
+frameworks:
+  iso27002:
+  - '8.24'
+  owasp:
+  - A02
+verification:
+  connector: http
+  check: https_redirect
+  expected:
+    equals: https
+risk: Un site accessible en clair expose les échanges à l'interception et à la modification.
+recommendation: Rediriger (301) toutes les requêtes HTTP vers HTTPS et activer HSTS.
+profiles:
+- pme
+- ecommerce

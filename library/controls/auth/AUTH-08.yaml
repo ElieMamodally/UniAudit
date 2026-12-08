@@ -1,0 +1,24 @@
+id: AUTH-08
+version: 1
+title: Réinitialisation du mot de passe par lien à usage unique avec expiration
+target: web
+access_level: org_data
+severity: 3
+weight: 3
+mvp: false
+frameworks:
+  owasp:
+  - A07
+verification:
+  connector: org_data
+  check: indicators
+  expected:
+    reset_token_single_use:
+      equals: true
+    reset_token_ttl_minutes:
+      max: 60
+risk: Un lien de réinitialisation réutilisable ou sans expiration permet la prise de contrôle du compte.
+recommendation: Générer des jetons aléatoires à usage unique valables moins d'une heure.
+profiles:
+- pme
+- ecommerce

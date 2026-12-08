@@ -1,0 +1,23 @@
+id: SRV-05
+version: 1
+title: Aucun compte inactif depuis plus de 90 jours
+target: linux
+access_level: ssh_readonly
+severity: 3
+weight: 3
+mvp: true
+frameworks:
+  iso27002:
+  - '5.18'
+verification:
+  connector: ssh
+  check: inactive_accounts
+  expected:
+    empty_list: true
+  params:
+    inactive_days: 90
+risk: Des comptes dormants peuvent être réutilisés par un attaquant sans éveiller de soupçon.
+recommendation: Désactiver ou supprimer les comptes inutilisés ; revoir les accès lors des départs.
+profiles:
+- pme
+- ecommerce

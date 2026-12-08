@@ -1,0 +1,25 @@
+id: SRV-16
+version: 1
+title: Sauvegarde réalisée depuis moins de 7 jours
+target: linux
+access_level: ssh_readonly
+severity: 4
+weight: 4
+mvp: true
+frameworks:
+  iso27002:
+  - '8.13'
+verification:
+  connector: ssh
+  check: file_age_days
+  expected:
+    max: 7
+  params:
+    path_param: backup_marker_path
+criterion: 'ISO 27002 8.13 – Sauvegarde (indicateur : âge du fichier témoin déclaré, contenu jamais lu)'
+risk: Une sauvegarde trop ancienne entraîne une perte de données importante en cas d'incident.
+recommendation: Planifier une sauvegarde au moins hebdomadaire et faire écrire un fichier témoin daté en fin de
+  sauvegarde.
+profiles:
+- pme
+- ecommerce

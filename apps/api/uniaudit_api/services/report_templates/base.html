@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>{{ kind_label }} – {{ org.name }}</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 20mm; @bottom-left { content: "UniAudit – {{ org.name }} – {{ kind_label }}"; font-size: 7.5pt; color: #64748b; }
+        @bottom-right { content: "Page " counter(page) " / " counter(pages); font-size: 7.5pt; color: #64748b; } }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 9.5pt; color: #0f172a; line-height: 1.45; }
+h1 { font-size: 19pt; margin: 0 0 2mm; } h2 { font-size: 12.5pt; margin: 7mm 0 2.5mm; border-bottom: 1px solid #cbd5e1; padding-bottom: 1mm; }
+h3 { font-size: 10.5pt; margin: 4mm 0 1.5mm; }
+.brand { color: #0f766e; font-weight: bold; letter-spacing: .3px; } .muted { color: #64748b; }
+.meta { display: flex; gap: 6mm; margin: 3mm 0 5mm; font-size: 8.5pt; color: #475569; }
+.kpis { display: flex; gap: 4mm; margin: 4mm 0; } .kpi { flex: 1; border: 1px solid #e2e8f0; border-radius: 2mm; padding: 3mm; }
+.kpi .v { font-size: 17pt; font-weight: bold; } .kpi .l { font-size: 8pt; color: #64748b; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 8.5pt; }
+th { text-align: left; background: #f1f5f9; color: #334155; font-weight: 600; padding: 1.6mm 2mm; border-bottom: 1px solid #cbd5e1; }
+td { padding: 1.5mm 2mm; border-bottom: 1px solid #e2e8f0; vertical-align: top; } tr { page-break-inside: avoid; }
+.b { display: inline-block; padding: .4mm 2mm; border-radius: 3mm; font-size: 7.5pt; font-weight: 600; }
+.green { background: #dcfce7; color: #166534; } .orange { background: #ffedd5; color: #9a3412; } .red { background: #fee2e2; color: #991b1b; }
+.unavailable { background: #e2e8f0; color: #475569; }
+.critical { background: #fee2e2; color: #991b1b; } .high { background: #ffedd5; color: #9a3412; } .medium { background: #fef9c3; color: #854d0e; } .low { background: #e0f2fe; color: #075985; }
+.box { border: 1px solid #e2e8f0; border-left: 3px solid #0f766e; padding: 2.5mm 3mm; margin: 2mm 0 3mm; page-break-inside: avoid; }
+.hash { font-family: "DejaVu Sans Mono", monospace; font-size: 7pt; word-break: break-all; color: #475569; }
+.small { font-size: 7.8pt; }
+</style></head><body>
+<div class="brand">UniAudit</div>
+<h1>{{ kind_label }}</h1>
+<div class="meta"><div><b>{{ org.name }}</b> · profil {{ profile.title if profile else org.profile_code }}</div>
+<div>Période : {{ start|d }} → {{ end|d }}</div><div>Généré le {{ generated_at|dt }} UTC</div></div>
+<div class="kpis">
+ <div class="kpi"><div class="l">Score global</div><div class="v">{{ score.value|pct }}</div><span class="b {{ band }}">{{ {'green':'Vert','orange':'Orange','red':'Rouge','unavailable':'Indisponible'}[band] }}</span></div>
+ <div class="kpi"><div class="l">Couverture</div><div class="v">{{ score.verified }} / {{ score.applicable }}</div><div class="l">contrôles vérifiés / applicables</div></div>
+ <div class="kpi"><div class="l">Écarts ouverts</div><div class="v">{{ findings|length }}</div><div class="l">dont {{ findings|selectattr('f.priority','equalto','critical')|list|length }} critique(s)</div></div>
+ <div class="kpi"><div class="l">Risques corrélés</div><div class="v">{{ correlations|length }}</div><div class="l">seuils : vert ≥ {{ thresholds.green|int }} %, orange ≥ {{ thresholds.orange|int }} %</div></div>
+</div>
+{% block content %}{% endblock %}
+<h2>Périmètre, couverture et limites</h2>
+<p class="small">Référentiels du profil : {{ frameworks|join(', ') }}. Un service est plafonné à {{ cap|int }} % tant qu'un écart critique reste ouvert.</p>
+{% if not_verifiable %}<h3>Contrôles non vérifiés ({{ not_verifiable|length }})</h3>
+<table><tr><th>Actif</th><th>Contrôle</th><th>Statut</th><th>Motif</th></tr>
+{% for n in not_verifiable %}<tr><td>{{ n.asset }}</td><td>{{ n.control }}</td><td>{{ n.status }}</td><td class="small">{{ n.reason }}</td></tr>{% endfor %}</table>{% endif %}
+<ul class="small">{% for l in limits %}<li>{{ l }}</li>{% endfor %}</ul>
+</body></html>

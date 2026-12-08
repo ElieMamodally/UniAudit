@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block content %}
+<h2>Plan de correction par actif</h2>
+{% for a in assets %}<h3>{{ a.asset.name }} <span class="muted small">{{ a.asset.address }}</span> <span class="b {{ a.band }}">{{ a.score.value|pct if a.score else 'indisponible' }}</span></h3>
+{% set fs = findings|selectattr('asset','equalto',a.asset)|list %}
+{% if fs %}<table><tr><th style="width:14%">Contrôle</th><th>Constat et correction</th><th style="width:12%">Priorité</th><th style="width:10%">Ticket</th></tr>
+{% for r in fs %}<tr><td><b>{{ r.f.control_code }}</b><div class="small muted">{{ r.state }}</div></td>
+<td><b>{{ r.control.title if r.control else '' }}</b><div class="small">{{ r.f.situation }}</div><div class="small"><b>À faire :</b> {{ r.f.recommendation }}</div></td>
+<td><span class="b {{ r.f.priority }}">{{ r.priority }}</span></td><td>{{ ('#' ~ r.ticket.number) if r.ticket else '—' }}</td></tr>{% endfor %}</table>
+{% else %}<p class="small muted">Aucun écart ouvert.</p>{% endif %}{% endfor %}
+{% endblock %}

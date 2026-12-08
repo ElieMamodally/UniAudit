@@ -1,0 +1,22 @@
+id: AUTH-11
+version: 1
+title: Notification lors d'une connexion depuis un nouvel appareil
+target: web
+access_level: org_data
+severity: 2
+weight: 2
+mvp: false
+frameworks:
+  iso27002:
+  - '8.16'
+verification:
+  connector: org_data
+  check: indicators
+  expected:
+    new_device_notification:
+      equals: true
+risk: Sans notification, l'utilisateur ne peut pas signaler une connexion frauduleuse.
+recommendation: Notifier l'utilisateur par e-mail lors d'une connexion depuis un appareil ou une localisation inconnus.
+profiles:
+- pme
+- ecommerce

@@ -1,0 +1,24 @@
+id: AUTH-12
+version: 1
+title: Vérifications renforcées sur les paiements (3-D Secure, plafonds)
+target: web
+access_level: org_data
+severity: 4
+weight: 4
+mvp: false
+frameworks:
+  pci_dss:
+  - '8.4'
+verification:
+  connector: org_data
+  check: indicators
+  expected:
+    three_ds_enabled:
+      equals: true
+    payment_limits_configured:
+      equals: true
+criterion: PCI-DSS / DSP2 – contrôle indicatif sur déclaration, aucune transaction n'est déclenchée
+risk: Sans authentification forte du paiement, la fraude à la carte est facilitée (DSP2).
+recommendation: Activer 3-D Secure 2 et des plafonds/contrôles de vélocité chez le prestataire de paiement.
+profiles:
+- ecommerce

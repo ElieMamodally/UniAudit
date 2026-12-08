@@ -1,0 +1,30 @@
+id: WEB-02
+version: 1
+title: En-têtes de sécurité HTTP présents
+target: web
+access_level: external
+severity: 3
+weight: 3
+mvp: true
+frameworks:
+  iso27002:
+  - '8.26'
+  owasp:
+  - A05
+  pci_dss:
+  - '6.4'
+verification:
+  connector: http
+  check: required_headers
+  expected:
+  - Strict-Transport-Security
+  - X-Content-Type-Options
+  - X-Frame-Options
+  - Content-Security-Policy
+risk: L'absence d'en-têtes de sécurité facilite le détournement de clic, l'injection de contenu et le contournement
+  du chiffrement.
+recommendation: Configurer les en-têtes manquants au niveau du serveur web, puis vérifier leur présence sur les
+  pages sensibles.
+profiles:
+- pme
+- ecommerce

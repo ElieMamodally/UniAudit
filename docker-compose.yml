@@ -1,0 +1,53 @@
+# UniAudit : déploiement complet. Copier .env.example en .env et renseigner les secrets.
+name: uniaudit
+x-app: &app
+  build: { context: ., dockerfile: infra/docker/api.Dockerfile }
+  env_file: .env
+  environment:
+    UNIAUDIT_DATABASE_URL: postgresql+psycopg://uniaudit_app:${UNIAUDIT_APP_DB_PASSWORD}@postgres:5432/uniaudit
+    UNIAUDIT_DATABASE_ADMIN_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@postgres:5432/uniaudit
+    UNIAUDIT_REDIS_URL: redis://redis:6379/0
+  volumes: [storage:/data]
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_DB: uniaudit, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}" }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres"], interval: 5s, retries: 10 }
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    restart: unless-stopped
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+  api:
+    <<: *app
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  worker:
+    <<: *app
+    command: ["celery", "-A", "uniaudit_worker.celery_app:celery", "worker", "--loglevel=INFO", "--concurrency=4"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  beat:
+    <<: *app
+    command: ["celery", "-A", "uniaudit_worker.celery_app:celery", "beat", "--loglevel=INFO", "--schedule=/data/celerybeat-schedule"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  web:
+    build: { context: ., dockerfile: infra/docker/web.Dockerfile }
+    ports: ["${UNIAUDIT_HTTP_PORT:-8080}:80"]
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  storage:

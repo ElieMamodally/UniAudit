@@ -1,0 +1,23 @@
+id: WEB-08
+version: 1
+title: Cookies avec Secure, HttpOnly et SameSite
+target: web
+access_level: external
+severity: 3
+weight: 3
+mvp: true
+frameworks:
+  owasp:
+  - A05
+  iso27002:
+  - '8.26'
+verification:
+  connector: http
+  check: cookie_flags
+  expected:
+    empty_list: true
+risk: Des cookies sans attributs de sécurité peuvent être volés (XSS, interception) ou réutilisés (CSRF).
+recommendation: Positionner Secure, HttpOnly et SameSite=Lax (ou Strict) sur les cookies de session.
+profiles:
+- pme
+- ecommerce

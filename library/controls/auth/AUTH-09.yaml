@@ -1,0 +1,29 @@
+id: AUTH-09
+version: 1
+title: Événements sensibles journalisés
+target: linux
+access_level: ssh_readonly
+severity: 4
+weight: 4
+mvp: false
+frameworks:
+  iso27002:
+  - '8.15'
+  pci_dss:
+  - '10.2'
+verification:
+  connector: ssh
+  check: log_events_count
+  expected:
+    empty_list: true
+  params:
+    events:
+    - login
+    - logout
+    - password
+    - email
+risk: Sans traces des connexions et changements sensibles, une fraude ou une compromission passe inaperçue.
+recommendation: Journaliser connexion, échec, changement d'e-mail, de mot de passe et paiements, avec horodatage.
+profiles:
+- pme
+- ecommerce

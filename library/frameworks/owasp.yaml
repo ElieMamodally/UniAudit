@@ -1,0 +1,9 @@
+code: owasp
+title: OWASP Top 10
+version: '2021'
+clauses:
+  A01: Contrôle d'accès défaillant
+  A02: Défaillances cryptographiques
+  A05: Mauvaise configuration de sécurité
+  A06: Composants vulnérables et obsolètes
+  A07: Identification et authentification de mauvaise qualité

@@ -1,0 +1,49 @@
+rules:
+- code: COR-01
+  title: Serveur obsolète + CMS vulnérable + site exposé
+  conditions:
+    all_of:
+    - SRV-07
+    - WEB-11
+    service_tags:
+    - internet_exposed
+  severity: critical
+  justification: 'Un CMS vulnérable exploité donne un accès local sur un serveur non corrigé : élévation de privilèges
+    quasi immédiate.'
+- code: COR-02
+  title: Pare-feu inactif + port d'administration ouvert
+  conditions:
+    all_of:
+    - SRV-09
+    - SRV-10
+  severity: critical
+  justification: Un service non prévu est directement joignable depuis Internet sans aucun filtrage.
+- code: COR-03
+  title: Certificat proche de l'expiration + service de paiement
+  conditions:
+    all_of:
+    - WEB-05
+    service_tags:
+    - payment
+  severity: high
+  justification: Une expiration interrompt les paiements et expose les transactions à des alertes de sécurité.
+- code: COR-04
+  title: Absence de journalisation + site collectant des données personnelles
+  conditions:
+    any_of:
+    - SRV-12
+    - SRV-13
+    - AUTH-09
+    service_tags:
+    - personal_data
+  severity: high
+  justification: Une violation de données ne pourrait être ni détectée ni qualifiée (obligation de notification
+    RGPD art. 33).
+- code: COR-05
+  title: Absence de limitation des tentatives + absence de double authentification
+  conditions:
+    all_of:
+    - AUTH-03
+    - AUTH-02
+  severity: high
+  justification: Le bourrage d'identifiants peut aboutir sans obstacle à la prise de contrôle des comptes.

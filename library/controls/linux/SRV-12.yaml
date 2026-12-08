@@ -1,0 +1,28 @@
+id: SRV-12
+version: 1
+title: Journalisation active
+target: linux
+access_level: ssh_readonly
+severity: 4
+weight: 4
+mvp: true
+frameworks:
+  iso27002:
+  - '8.15'
+  anssi:
+  - R54
+verification:
+  connector: ssh
+  check: any_service_active
+  expected:
+    not_empty: true
+  params:
+    services:
+    - rsyslog
+    - syslog-ng
+    - systemd-journald
+risk: Sans journalisation, un incident ne peut être ni détecté ni reconstitué.
+recommendation: Activer rsyslog ou systemd-journald avec stockage persistant.
+profiles:
+- pme
+- ecommerce

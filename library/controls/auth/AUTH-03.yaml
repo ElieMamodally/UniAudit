@@ -1,0 +1,23 @@
+id: AUTH-03
+version: 1
+title: Limitation ou verrouillage après quelques échecs
+target: web
+access_level: external
+severity: 4
+weight: 4
+mvp: false
+frameworks:
+  owasp:
+  - A07
+  iso27002:
+  - '8.5'
+verification:
+  connector: auth_flow
+  check: login_rate_limit
+  params:
+    attempts: 8
+risk: Sans limitation, les attaques par force brute et bourrage d'identifiants sont possibles.
+recommendation: Limiter les tentatives (5 à 10) par compte et par IP, avec temporisation progressive ou CAPTCHA.
+profiles:
+- pme
+- ecommerce

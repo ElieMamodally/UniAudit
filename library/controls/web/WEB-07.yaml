@@ -1,0 +1,23 @@
+id: WEB-07
+version: 1
+title: Version du serveur web non divulguée
+target: web
+access_level: external
+severity: 2
+weight: 2
+mvp: true
+frameworks:
+  iso27002:
+  - '8.9'
+  owasp:
+  - A05
+verification:
+  connector: http
+  check: version_disclosure
+  expected:
+    empty_list: true
+risk: Afficher la version facilite le ciblage de vulnérabilités connues.
+recommendation: Masquer les versions (server_tokens off, ServerTokens Prod, expose_php Off).
+profiles:
+- pme
+- ecommerce

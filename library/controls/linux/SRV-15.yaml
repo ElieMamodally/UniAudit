@@ -1,0 +1,27 @@
+id: SRV-15
+version: 1
+title: Permissions de /etc/shadow conformes
+target: linux
+access_level: ssh_readonly
+severity: 4
+weight: 4
+mvp: true
+frameworks:
+  iso27002:
+  - '5.15'
+verification:
+  connector: ssh
+  check: file_permissions
+  expected:
+    max_mode: '640'
+    owner: root
+    groups:
+    - root
+    - shadow
+  params:
+    path: /etc/shadow
+risk: Des empreintes de mots de passe lisibles permettent leur cassage hors ligne.
+recommendation: Appliquer chown root:shadow /etc/shadow et chmod 640 (ou 600).
+profiles:
+- pme
+- ecommerce

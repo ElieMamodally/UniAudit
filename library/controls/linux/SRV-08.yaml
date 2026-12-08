@@ -1,0 +1,21 @@
+id: SRV-08
+version: 1
+title: Dernière mise à jour de moins de 30 jours
+target: linux
+access_level: ssh_readonly
+severity: 3
+weight: 3
+mvp: true
+frameworks:
+  iso27002:
+  - '8.8'
+verification:
+  connector: ssh
+  check: days_since_last_update
+  expected:
+    max: 30
+risk: Un système non mis à jour depuis longtemps accumule des vulnérabilités.
+recommendation: Planifier des mises à jour au moins mensuelles (unattended-upgrades pour la sécurité).
+profiles:
+- pme
+- ecommerce

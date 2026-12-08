@@ -1,0 +1,13 @@
+code: anssi
+title: ANSSI – Recommandations de configuration GNU/Linux et hygiène
+version: v2
+clauses:
+  R3: Utiliser TLS 1.2 minimum
+  R8: Politique de mots de passe robustes
+  R30: Désactiver les comptes inutilisés / sans mot de passe
+  R31: Authentification SSH par clé
+  R34: Appliquer les mises à jour de sécurité
+  R35: Désactiver les services non nécessaires
+  R36: Filtrage réseau
+  R40: Restreindre les droits sudo
+  R54: Journalisation des événements

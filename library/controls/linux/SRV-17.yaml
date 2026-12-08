@@ -1,0 +1,28 @@
+id: SRV-17
+version: 1
+title: Synchronisation horaire active
+target: linux
+access_level: ssh_readonly
+severity: 2
+weight: 2
+mvp: true
+frameworks:
+  iso27002:
+  - '8.17'
+verification:
+  connector: ssh
+  check: any_service_active
+  expected:
+    not_empty: true
+  params:
+    services:
+    - chrony
+    - chronyd
+    - systemd-timesyncd
+    - ntp
+    - ntpd
+risk: Des horloges désynchronisées rendent les journaux inexploitables et faussent la corrélation.
+recommendation: Activer chrony ou systemd-timesyncd.
+profiles:
+- pme
+- ecommerce

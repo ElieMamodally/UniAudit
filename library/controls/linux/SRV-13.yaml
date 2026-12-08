@@ -1,0 +1,24 @@
+id: SRV-13
+version: 1
+title: auditd actif
+target: linux
+access_level: ssh_readonly
+severity: 3
+weight: 3
+mvp: true
+frameworks:
+  iso27002:
+  - '8.15'
+verification:
+  connector: ssh
+  check: any_service_active
+  expected:
+    not_empty: true
+  params:
+    services:
+    - auditd
+risk: Sans auditd, les actions sensibles (modification de fichiers critiques, élévations) ne sont pas tracées.
+recommendation: Installer et activer auditd avec un jeu de règles de base (CIS).
+profiles:
+- pme
+- ecommerce

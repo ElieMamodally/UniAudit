@@ -1,0 +1,68 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uniaudit"
+version = "0.1.0"
+description = "Plateforme multi-organisations d'audit unifié serveurs Linux et applications web"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic>=2.7",
+  "pydantic-settings>=2.3",
+  "email-validator>=2.1",
+  "python-multipart>=0.0.9",
+  "sqlalchemy>=2.0.30",
+  "psycopg[binary]>=3.2",
+  "alembic>=1.13",
+  "pyyaml>=6.0",
+  "httpx>=0.27",
+  "paramiko>=3.4",
+  "sslyze>=6.0",
+  "argon2-cffi>=23.1",
+  "pyotp>=2.9",
+  "cryptography>=42",
+  "dnspython>=2.6",
+  "celery>=5.4",
+  "redis>=5.0",
+  "croniter>=2.0",
+  "jinja2>=3.1",
+  "weasyprint>=62",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov", "ruff>=0.5", "mypy>=1.10", "types-PyYAML"]
+browser = ["playwright>=1.45"]
+
+[project.scripts]
+uniaudit-engine = "uniaudit_engine.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["packages/engine", "packages/connectors", "apps/api", "apps/worker"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+ignore = ["S101", "S311", "B008", "S603", "S607"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "B"]
+"packages/connectors/uniaudit_connectors/ssh_linux.py" = ["S105"]
+"apps/api/uniaudit_api/config.py" = ["S105"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "db: nécessite PostgreSQL (TEST_DATABASE_URL)",
+  "network: nécessite le réseau ou le laboratoire",
+]

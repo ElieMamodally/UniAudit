@@ -1,0 +1,47 @@
+id: WEB-09
+version: 1
+title: Pages d'administration et fichiers sensibles non exposés
+target: web
+access_level: external
+severity: 4
+weight: 4
+mvp: true
+frameworks:
+  owasp:
+  - A01
+  iso27002:
+  - '8.9'
+verification:
+  connector: http
+  check: sensitive_paths
+  expected:
+    empty_list: true
+  params:
+    paths:
+    - path: /.git/HEAD
+      signature: '^ref:'
+    - path: /.env
+      signature: '[A-Z_]+='
+    - path: /.htpasswd
+      signature: ':'
+    - path: /phpinfo.php
+      signature: phpinfo|PHP Version
+    - path: /server-status
+      signature: Apache Server Status
+    - path: /phpmyadmin/
+      signature: phpMyAdmin
+    - path: /backup.sql
+      signature: INSERT INTO|CREATE TABLE
+    - path: /config.php.bak
+      signature: <\?php|password
+    - path: /admin/
+      signature: admin|login|password
+    - path: /.DS_Store
+      signature: Bud1
+risk: Des fichiers de configuration, dépôts Git ou interfaces d'administration exposés divulguent secrets et points
+  d'entrée.
+recommendation: Bloquer l'accès à ces chemins au niveau du serveur web et restreindre l'administration par IP ou
+  VPN.
+profiles:
+- pme
+- ecommerce

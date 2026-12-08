@@ -1,0 +1,29 @@
+id: WEB-12
+version: 1
+title: Politique de confidentialité et mentions légales présentes
+target: web
+access_level: external
+severity: 2
+weight: 2
+mvp: true
+frameworks:
+  rgpd:
+  - '13'
+  lcen:
+  - 6-III
+verification:
+  connector: http
+  check: mandatory_links
+  expected:
+    contains_all:
+    - mentions_legales
+    - confidentialite
+  params:
+    patterns:
+      mentions_legales: mentions[ -]l[ée]gales|legal notice|imprint
+      confidentialite: confidentialit[ée]|privacy|donn[ée]es personnelles
+risk: L'absence d'information des personnes expose l'organisation à des sanctions.
+recommendation: Publier mentions légales et politique de confidentialité, accessibles depuis chaque page.
+profiles:
+- pme
+- ecommerce

@@ -1,0 +1,32 @@
+id: WEB-10
+version: 1
+title: Listage de répertoires désactivé
+target: web
+access_level: external
+severity: 2
+weight: 2
+mvp: true
+frameworks:
+  iso27002:
+  - '8.9'
+  owasp:
+  - A05
+verification:
+  connector: http
+  check: directory_listing
+  expected:
+    empty_list: true
+  params:
+    paths:
+    - /
+    - /images/
+    - /uploads/
+    - /static/
+    - /assets/
+    - /files/
+    - /wp-content/uploads/
+risk: Le listage révèle l'arborescence et des fichiers non destinés à être publiés.
+recommendation: Désactiver autoindex (nginx) ou Options -Indexes (Apache).
+profiles:
+- pme
+- ecommerce

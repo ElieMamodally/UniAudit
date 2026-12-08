@@ -1,0 +1,29 @@
+id: SRV-06
+version: 1
+title: Membres sudo justifiés
+target: linux
+access_level: ssh_readonly
+severity: 4
+weight: 4
+mvp: true
+frameworks:
+  iso27002:
+  - '8.2'
+  anssi:
+  - R40
+verification:
+  connector: ssh
+  check: privileged_group_members
+  expected:
+    subset_of: ${allowed_sudoers}
+  params:
+    groups:
+    - sudo
+    - wheel
+    - admin
+criterion: 'ISO 27002 8.2 – Droits d''accès privilégiés (liste déclarée par l''organisation : paramètre allowed_sudoers)'
+risk: Des droits d'administration non justifiés augmentent la surface d'attaque et les erreurs.
+recommendation: Retirer des groupes sudo/wheel les comptes non déclarés dans la liste des administrateurs autorisés.
+profiles:
+- pme
+- ecommerce

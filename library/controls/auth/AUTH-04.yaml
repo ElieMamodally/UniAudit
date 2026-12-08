@@ -1,0 +1,22 @@
+id: AUTH-04
+version: 1
+title: Message d'erreur identique que le compte existe ou non
+target: web
+access_level: external
+severity: 3
+weight: 3
+mvp: false
+frameworks:
+  owasp:
+  - A07
+verification:
+  connector: auth_flow
+  check: uniform_login_error
+  params:
+    min_similarity: 0.97
+risk: Des messages différents permettent d'énumérer les comptes existants.
+recommendation: Retourner un message générique (« identifiant ou mot de passe incorrect ») et un temps de réponse
+  homogène.
+profiles:
+- pme
+- ecommerce

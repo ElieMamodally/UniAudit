@@ -1,0 +1,30 @@
+id: WEB-11
+version: 1
+title: CMS et extensions à jour
+target: web
+access_level: external
+severity: 5
+weight: 5
+mvp: true
+frameworks:
+  iso27002:
+  - '8.8'
+  owasp:
+  - A06
+verification:
+  connector: http
+  check: cms_version
+  expected:
+    min_versions:
+      WordPress: '6.7'
+      Drupal: '10.3'
+      Joomla: '5.2'
+      PrestaShop: '8.2'
+      Magento: 2.4.7
+      TYPO3: '12.4'
+criterion: ISO 27002 8.8 / OWASP A06 – versions minimales maintenues dans la bibliothèque (à actualiser)
+risk: Les CMS obsolètes sont la première cible des campagnes d'exploitation automatisées.
+recommendation: Mettre à jour le cœur du CMS et ses extensions, supprimer les extensions inutilisées.
+profiles:
+- pme
+- ecommerce

@@ -1,0 +1,23 @@
+id: AUTH-07
+version: 1
+title: Expiration de session après inactivité
+target: web
+access_level: test_account
+severity: 3
+weight: 3
+mvp: false
+frameworks:
+  iso27002:
+  - '8.5'
+  owasp:
+  - A07
+verification:
+  connector: auth_flow
+  check: session_timeout
+  params:
+    max_hours: 12
+risk: Une session sans expiration prolonge la fenêtre d'exploitation d'un poste laissé ouvert ou d'un cookie volé.
+recommendation: Expirer les sessions après 15 à 30 minutes d'inactivité et limiter leur durée absolue.
+profiles:
+- pme
+- ecommerce

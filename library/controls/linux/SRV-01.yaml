@@ -1,0 +1,31 @@
+id: SRV-01
+version: 1
+title: Connexion root directe SSH interdite
+target: linux
+access_level: ssh_readonly
+severity: 5
+weight: 5
+mvp: true
+frameworks:
+  iso27002:
+  - '5.15'
+  - '8.5'
+  anssi:
+  - R30
+verification:
+  connector: ssh
+  check: sshd_config
+  expected:
+    PermitRootLogin:
+      in:
+      - 'no'
+      - prohibit-password
+      - without-password
+risk: Une connexion root directe expose le compte le plus privilégié aux attaques par dictionnaire et supprime toute
+  imputabilité.
+recommendation: Positionner PermitRootLogin à no (ou prohibit-password à défaut) et utiliser des comptes nominatifs
+  avec sudo.
+remediation_hint: echo 'PermitRootLogin no' > /etc/ssh/sshd_config.d/10-uniaudit.conf && systemctl reload ssh
+profiles:
+- pme
+- ecommerce

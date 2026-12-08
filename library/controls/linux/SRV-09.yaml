@@ -1,0 +1,24 @@
+id: SRV-09
+version: 1
+title: Pare-feu actif
+target: linux
+access_level: ssh_readonly
+severity: 5
+weight: 5
+mvp: true
+frameworks:
+  iso27002:
+  - '8.20'
+  anssi:
+  - R36
+verification:
+  connector: ssh
+  check: firewall_status
+  expected:
+    equals: active
+risk: Sans pare-feu, tout service en écoute est directement exposé.
+recommendation: Activer ufw, firewalld ou nftables avec une politique d'entrée restrictive par défaut.
+remediation_hint: ufw default deny incoming && ufw allow 22,80,443/tcp && ufw enable
+profiles:
+- pme
+- ecommerce

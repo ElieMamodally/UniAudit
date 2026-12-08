@@ -1,0 +1,26 @@
+id: SRV-07
+version: 1
+title: Aucune mise à jour de sécurité en attente
+target: linux
+access_level: ssh_readonly
+severity: 5
+weight: 5
+mvp: true
+frameworks:
+  iso27002:
+  - '8.8'
+  anssi:
+  - R34
+  owasp:
+  - A06
+verification:
+  connector: ssh
+  check: pending_security_updates
+  expected:
+    max: 0
+risk: Des vulnérabilités publiques non corrigées sont exploitables par des outils automatisés.
+recommendation: Appliquer les correctifs de sécurité, redémarrer les services concernés puis relancer le test.
+remediation_hint: apt-get update && apt-get upgrade
+profiles:
+- pme
+- ecommerce

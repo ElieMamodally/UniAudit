@@ -1,0 +1,21 @@
+id: AUTH-10
+version: 1
+title: Détection d'anomalies de connexion
+target: linux
+access_level: ssh_readonly
+severity: 3
+weight: 3
+mvp: false
+frameworks:
+  iso27002:
+  - '8.16'
+verification:
+  connector: logs
+  check: auth_failure_indicators
+  params:
+    max_failures_per_ip: 50
+risk: Sans détection, une attaque en cours (pics d'échecs, IP anormales) n'est pas stoppée.
+recommendation: Déployer un mécanisme de détection et blocage (fail2ban, CrowdSec, Wazuh) alimenté par les journaux.
+profiles:
+- pme
+- ecommerce

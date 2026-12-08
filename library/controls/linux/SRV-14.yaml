@@ -1,0 +1,21 @@
+id: SRV-14
+version: 1
+title: Rotation des journaux configurée
+target: linux
+access_level: ssh_readonly
+severity: 2
+weight: 2
+mvp: true
+frameworks:
+  iso27002:
+  - '8.15'
+verification:
+  connector: ssh
+  check: logrotate_configured
+  expected:
+    equals: true
+risk: Sans rotation, les journaux saturent le disque ou sont écrasés.
+recommendation: Configurer logrotate et vérifier sa planification (cron ou timer systemd).
+profiles:
+- pme
+- ecommerce

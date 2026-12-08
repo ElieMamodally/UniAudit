@@ -1,0 +1,13 @@
+code: pme
+title: PME – socle de base
+description: 'Socle d''hygiène pour les petites et moyennes organisations : serveurs, exposition web, RGPD de base.'
+frameworks:
+- iso27002
+- anssi
+- owasp
+- rgpd
+thresholds:
+  green: 85
+  orange: 60
+critical_cap: 70
+weights: {}

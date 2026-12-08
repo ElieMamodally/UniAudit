@@ -1,0 +1,29 @@
+id: SRV-02
+version: 1
+title: Authentification SSH par clé uniquement
+target: linux
+access_level: ssh_readonly
+severity: 4
+weight: 4
+mvp: true
+frameworks:
+  iso27002:
+  - '8.5'
+  anssi:
+  - R31
+verification:
+  connector: ssh
+  check: sshd_config
+  expected:
+    PasswordAuthentication:
+      equals: 'no'
+    PubkeyAuthentication:
+      equals: 'yes'
+    PermitEmptyPasswords:
+      equals: 'no'
+risk: L'authentification par mot de passe permet les attaques par force brute et le vol d'identifiants.
+recommendation: Désactiver PasswordAuthentication et n'autoriser que l'authentification par clé publique.
+remediation_hint: PasswordAuthentication no ; PubkeyAuthentication yes
+profiles:
+- pme
+- ecommerce

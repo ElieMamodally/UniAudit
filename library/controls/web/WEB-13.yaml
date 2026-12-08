@@ -1,0 +1,42 @@
+id: WEB-13
+version: 1
+title: Cookies non essentiels non déposés avant consentement
+target: web
+access_level: external
+severity: 3
+weight: 3
+mvp: true
+frameworks:
+  rgpd:
+  - '6'
+  - '7'
+  eprivacy:
+  - '5.3'
+verification:
+  connector: http
+  check: cookies_before_consent
+  expected:
+    empty_list: true
+  params:
+    non_essential_patterns:
+    - ^_ga
+    - ^_gid
+    - ^_gat
+    - ^_fbp
+    - ^_gcl
+    - ^_hj
+    - ^_uet
+    - ^IDE$
+    - ^fr$
+    - ^_pin
+    - ^_tt
+    - ^__utm
+    - ^mp_
+    - ^_clck
+    - ^_clsk
+risk: Déposer des traceurs sans consentement est contraire à la directive ePrivacy et aux lignes directrices de
+  la CNIL.
+recommendation: Conditionner le dépôt des cookies de mesure d'audience et publicitaires au consentement explicite.
+profiles:
+- pme
+- ecommerce

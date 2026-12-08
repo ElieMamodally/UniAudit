@@ -1,0 +1,21 @@
+id: WEB-14
+version: 1
+title: Méthodes HTTP dangereuses désactivées
+target: web
+access_level: external
+severity: 3
+weight: 3
+mvp: true
+frameworks:
+  owasp:
+  - A05
+verification:
+  connector: http
+  check: dangerous_methods
+  expected:
+    empty_list: true
+risk: TRACE, PUT ou DELETE ouverts permettent vol de cookies (XST) ou modification de contenu.
+recommendation: N'autoriser que GET, HEAD, POST (et OPTIONS si CORS) au niveau du serveur web.
+profiles:
+- pme
+- ecommerce

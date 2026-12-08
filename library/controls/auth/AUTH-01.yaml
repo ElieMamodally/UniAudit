@@ -1,0 +1,26 @@
+id: AUTH-01
+version: 1
+title: Politique de mot de passe applicative
+target: web
+access_level: org_data
+severity: 4
+weight: 4
+mvp: false
+frameworks:
+  iso27002:
+  - '5.17'
+  owasp:
+  - A07
+verification:
+  connector: org_data
+  check: indicators
+  expected:
+    password_min_length:
+      min: 12
+    common_passwords_rejected:
+      equals: true
+risk: Une politique faible permet la réutilisation de mots de passe courants ou compromis.
+recommendation: Imposer 12 caractères minimum et refuser les mots de passe courants ou compromis (liste type HIBP).
+profiles:
+- pme
+- ecommerce

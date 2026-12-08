@@ -1,0 +1,23 @@
+id: SRV-03
+version: 1
+title: Aucun compte sans mot de passe
+target: linux
+access_level: ssh_readonly
+severity: 5
+weight: 5
+mvp: true
+frameworks:
+  iso27002:
+  - '5.17'
+  anssi:
+  - R30
+verification:
+  connector: ssh
+  check: empty_password_accounts
+  expected:
+    empty_list: true
+risk: Un compte sans mot de passe permet un accès sans authentification.
+recommendation: Verrouiller (passwd -l) ou définir un mot de passe robuste pour chaque compte concerné.
+profiles:
+- pme
+- ecommerce

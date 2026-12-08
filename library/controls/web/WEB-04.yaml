@@ -1,0 +1,34 @@
+id: WEB-04
+version: 1
+title: Suites de chiffrement robustes
+target: web
+access_level: external
+severity: 3
+weight: 3
+mvp: true
+frameworks:
+  iso27002:
+  - '8.24'
+  pci_dss:
+  - '4.2'
+verification:
+  connector: tls
+  check: weak_ciphers
+  expected:
+    empty_list: true
+  params:
+    weak_patterns:
+    - RC4
+    - 3DES
+    - DES_CBC
+    - _NULL_
+    - EXPORT
+    - _anon_
+    - _MD5
+    - IDEA
+    - SEED
+risk: Des suites faibles permettent de casser ou d'affaiblir le chiffrement.
+recommendation: Restreindre aux suites AEAD (AES-GCM, ChaCha20-Poly1305) avec échange de clés éphémère (ECDHE).
+profiles:
+- pme
+- ecommerce

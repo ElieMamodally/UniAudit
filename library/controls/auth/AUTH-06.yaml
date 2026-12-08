@@ -1,0 +1,19 @@
+id: AUTH-06
+version: 1
+title: 'Déconnexion : session invalidée côté serveur'
+target: web
+access_level: test_account
+severity: 4
+weight: 4
+mvp: false
+frameworks:
+  owasp:
+  - A07
+verification:
+  connector: auth_flow
+  check: logout_invalidation
+risk: Un cookie volé reste utilisable après la déconnexion si la session n'est pas détruite côté serveur.
+recommendation: Détruire la session côté serveur à la déconnexion, pas seulement le cookie côté navigateur.
+profiles:
+- pme
+- ecommerce

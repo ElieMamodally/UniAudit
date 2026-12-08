@@ -1,0 +1,21 @@
+id: WEB-16
+version: 1
+title: Protection du formulaire de connexion
+target: web
+access_level: external
+severity: 4
+weight: 4
+mvp: true
+frameworks:
+  owasp:
+  - A07
+verification:
+  connector: http
+  check: login_form_protection
+  expected:
+    empty_list: true
+risk: Un formulaire servi en clair ou sans jeton anti-CSRF expose les identifiants et les sessions.
+recommendation: Servir le formulaire et son action en HTTPS, en POST, avec un jeton anti-CSRF.
+profiles:
+- pme
+- ecommerce

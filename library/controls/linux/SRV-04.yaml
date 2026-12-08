@@ -1,0 +1,24 @@
+id: SRV-04
+version: 1
+title: Politique de mots de passe (12 caractères minimum)
+target: linux
+access_level: ssh_readonly
+severity: 4
+weight: 4
+mvp: true
+frameworks:
+  iso27002:
+  - '5.17'
+  anssi:
+  - R8
+verification:
+  connector: ssh
+  check: password_min_length
+  expected:
+    min: 12
+risk: Des mots de passe courts sont rapidement cassés hors ligne ou par force brute.
+recommendation: Configurer pam_pwquality avec minlen = 12 (ou plus) et refuser les mots de passe courants.
+remediation_hint: echo 'minlen = 12' >> /etc/security/pwquality.conf
+profiles:
+- pme
+- ecommerce

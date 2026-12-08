@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}
+<h2>Constats détaillés</h2>
+{% for r in findings %}<div class="box"><b>{{ r.f.control_code }} – {{ r.control.title if r.control else '' }}</b> <span class="b {{ r.f.priority }}">{{ r.priority }}</span> <span class="small muted">{{ r.state }} · {{ r.asset.name if r.asset else '' }} · accès {{ r.access }}</span>
+<div class="small"><b>Situation :</b> {{ r.f.situation }}</div>
+<div class="small"><b>Critère :</b> {{ r.f.criterion }}</div>
+<div class="small"><b>Risque :</b> {{ r.f.risk }}</div>
+<div class="small"><b>Recommandation :</b> {{ r.f.recommendation }}</div>
+<div class="small muted">{{ 'Constat validé par un auditeur' if r.f.validated_by else 'Constat généré automatiquement, à valider' }}{% if r.evidence %} · preuve <span class="hash">{{ r.evidence }}</span>{% endif %}</div></div>
+{% else %}<p>Aucun écart ouvert.</p>{% endfor %}
+<h2>Résultats par actif</h2>
+{% for a in assets %}<h3>{{ a.asset.name }} <span class="b {{ a.band }}">{{ a.score.value|pct if a.score else 'indisponible' }}</span></h3>
+<table><tr><th>Contrôle</th><th>Statut</th><th>Méthode</th><th>Date (UTC)</th></tr>
+{% for x in a.results %}<tr><td>{{ x.control_code }} v{{ x.control_version }}</td><td>{{ status_fr[x.status] }}</td><td class="small">{{ x.method[:140] }}</td><td>{{ x.checked_at|dt }}</td></tr>{% endfor %}</table>{% endfor %}
+{% endblock %}

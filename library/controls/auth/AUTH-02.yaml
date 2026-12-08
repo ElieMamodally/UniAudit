@@ -1,0 +1,26 @@
+id: AUTH-02
+version: 1
+title: Double authentification disponible, obligatoire pour les administrateurs
+target: web
+access_level: org_data
+severity: 4
+weight: 4
+mvp: false
+frameworks:
+  iso27002:
+  - '8.5'
+  owasp:
+  - A07
+verification:
+  connector: org_data
+  check: indicators
+  expected:
+    mfa_available:
+      equals: true
+    admins_without_mfa:
+      max: 0
+risk: Sans MFA, un mot de passe volé suffit à prendre le contrôle d'un compte, y compris administrateur.
+recommendation: Proposer la MFA à tous et l'imposer aux comptes à privilèges.
+profiles:
+- pme
+- ecommerce

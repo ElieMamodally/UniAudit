@@ -1,0 +1,26 @@
+id: SRV-18
+version: 1
+title: Protection contre la force brute (fail2ban ou équivalent)
+target: linux
+access_level: ssh_readonly
+severity: 3
+weight: 3
+mvp: true
+frameworks:
+  iso27002:
+  - '8.16'
+verification:
+  connector: ssh
+  check: any_service_active
+  expected:
+    not_empty: true
+  params:
+    services:
+    - fail2ban
+    - crowdsec
+    - sshguard
+risk: Sans blocage automatique, les tentatives de force brute peuvent se poursuivre indéfiniment.
+recommendation: Installer fail2ban, CrowdSec ou sshguard avec une prison SSH.
+profiles:
+- pme
+- ecommerce

@@ -1,0 +1,8 @@
+code: pci_dss
+title: PCI DSS
+version: '4.0'
+clauses:
+  '4.2': Protection des données de titulaires lors des transmissions
+  '6.4': Protection des applications web publiques
+  '8.4': Authentification multifacteur
+  '10.2': Journaux d'audit des événements

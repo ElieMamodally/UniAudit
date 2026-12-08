@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block content %}
+<h2>Les trois risques majeurs</h2>
+{% for r in top_risks %}<div class="box"><b>{{ r.control.title if r.control else r.f.control_code }}</b> <span class="b {{ r.f.priority }}">{{ r.priority }}</span>
+<div class="small muted">{{ r.asset.name if r.asset else '' }} · {{ r.state }} depuis le {{ r.f.opened_at|d }}</div><div class="small">{{ r.f.risk }}</div></div>
+{% else %}<p>Aucun écart ouvert.</p>{% endfor %}
+{% if correlations %}<h2>Risques combinés</h2>
+{% for c in correlations %}<div class="box"><span class="b {{ c.severity }}">{{ severity_fr[c.severity] }}</span> <b>{{ c.title }}</b><div class="small">{{ c.justification }}</div></div>{% endfor %}{% endif %}
+<h2>Services</h2>
+<table><tr><th>Service</th><th>Criticité</th><th>Score</th><th>Couverture</th></tr>
+{% for s in services %}<tr><td>{{ s.service.name }}</td><td>{{ s.service.criticality }}/5</td>
+<td><span class="b {{ s.band }}">{{ s.score.value|pct if s.score else 'indisponible' }}</span>{% if s.score and s.score.capped %} <span class="small muted">plafonné</span>{% endif %}</td>
+<td>{{ (s.score.verified ~ ' / ' ~ s.score.applicable) if s.score else '—' }}</td></tr>{% endfor %}</table>
+<h2>Tendance</h2>
+{% if trend %}<table><tr><th>Date</th><th>Score</th><th>Couverture</th></tr>{% for t in trend[-8:] %}<tr><td>{{ t.computed_at|dt }}</td><td>{{ t.value|pct }}</td><td>{{ t.verified }} / {{ t.applicable }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">Pas encore d'historique sur la période.</p>{% endif %}
+{% endblock %}

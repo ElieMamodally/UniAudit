@@ -1,0 +1,23 @@
+id: WEB-05
+version: 1
+title: Certificat valide, expiration à plus de 15 jours
+target: web
+access_level: external
+severity: 4
+weight: 4
+mvp: true
+frameworks:
+  iso27002:
+  - '8.24'
+  pci_dss:
+  - '4.2'
+verification:
+  connector: tls
+  check: certificate_validity
+  params:
+    min_days: 15
+risk: Un certificat invalide ou expiré interrompt le service ou habitue les utilisateurs à ignorer les alertes.
+recommendation: Renouveler le certificat et automatiser le renouvellement (ACME / Let's Encrypt).
+profiles:
+- pme
+- ecommerce

@@ -1,0 +1,22 @@
+code: ecommerce
+title: E-commerce
+description: 'Socle PME renforcé pour les sites marchands : paiement, cookies et consentement, authentification
+  client.'
+frameworks:
+- iso27002
+- anssi
+- owasp
+- rgpd
+- eprivacy
+- pci_dss
+thresholds:
+  green: 85
+  orange: 60
+critical_cap: 70
+weights:
+  WEB-05: 5
+  WEB-08: 4
+  WEB-13: 4
+  WEB-16: 5
+  AUTH-03: 5
+  AUTH-05: 5
