@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 const NAV = [["#a-propos", "À propos"], ["#controles", "Contrôles"], ["#rapports", "Rapports"], ["#methode", "Méthode"]];
 
 const Pill = ({ to, dark, children }: { to: string; dark?: boolean; children: ReactNode }) => {
-  const cls = cn("inline-flex items-center gap-3 rounded-full px-6 py-3 text-sm font-semibold transition-colors",
+  const cls = cn("inline-flex shrink-0 items-center gap-3 whitespace-nowrap rounded-full px-6 py-3 text-sm font-semibold transition-colors",
     dark ? "bg-navy-900 text-white hover:bg-navy-700" : "bg-white text-slate-900 hover:bg-brand-100");
   const body = <>{children}<ArrowRight className="h-4 w-4" /></>;
   return to.startsWith("#") ? <a href={to} className={cls}>{body}</a> : <Link to={to} className={cls}>{body}</Link>;
@@ -25,25 +25,25 @@ const Heading = ({ children, className }: { children: ReactNode; className?: str
 function Laptop() {
   const rows = [["HTTPS et certificat", "Conforme", "bg-emerald-400/15 text-emerald-300"], ["En-têtes de sécurité", "À corriger", "bg-amber-400/15 text-amber-300"], ["Accès SSH", "Conforme", "bg-emerald-400/15 text-emerald-300"]];
   return (
-    <div role="img" aria-label="Aperçu du tableau de bord UniAudit avec des données d'exemple" className="mx-auto w-full max-w-md">
-      <div className="rounded-t-2xl border-[6px] border-b-0 border-[#2c2c30] bg-navy-950 p-4 shadow-2xl sm:p-5">
-        <div className="flex items-center justify-between text-white">
+    <div role="img" aria-label="Aperçu du tableau de bord UniAudit avec des données d'exemple" className="mx-auto w-full max-w-md paysage:w-64">
+      <div className="rounded-t-2xl border-[6px] border-b-0 border-[#2c2c30] bg-navy-950 p-3 shadow-2xl sm:p-5 paysage:p-3">
+        <div className="hidden items-center justify-between text-white sm:flex paysage:hidden">
           <Mark className="h-4 w-4" /><span className="text-[10px] text-slate-400">Exemple</span>
         </div>
-        <div className="mt-4 flex items-end justify-between">
-          <div><div className="text-[11px] text-slate-400">Score global</div><div className="text-gradient text-5xl font-bold tracking-tighter">86</div></div>
-          <svg viewBox="0 0 120 44" className="h-14 w-36" fill="none">
+        <div className="flex items-end justify-between gap-3 sm:mt-4 paysage:mt-0">
+          <div><div className="whitespace-nowrap text-[11px] text-slate-400">Score global<span className="sm:hidden paysage:inline"> · exemple</span></div><div className="text-gradient text-4xl font-bold tracking-tighter sm:text-5xl paysage:text-4xl">86</div></div>
+          <svg viewBox="0 0 120 44" className="h-11 w-28 sm:h-14 sm:w-36 paysage:h-9 paysage:w-24" fill="none">
             <path d="M2 38 L22 32 L42 34 L62 22 L82 18 L118 6 V44 H2z" fill="#7a5cfa" opacity=".22" />
             <path d="M2 38 L22 32 L42 34 L62 22 L82 18 L118 6" stroke="#9a8cff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
-        <div className="mt-4 space-y-1.5">
-          {rows.map(([n, s, c]) => (
-            <div key={n} className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-[11px] text-slate-200">{n}<span className={cn("rounded-full px-2 py-0.5 font-medium", c)}>{s}</span></div>
+        <div className="mt-2.5 space-y-1.5 sm:mt-4 paysage:mt-2">
+          {rows.map(([n, s, c], i) => (
+            <div key={n} className={cn("items-center justify-between rounded-lg bg-white/5 px-3 py-1.5 text-[11px] text-slate-200 sm:py-2", ["flex", "hidden h-grand:flex lg:flex paysage:flex", "hidden h-tres-grand:flex lg:flex"][i])}>{n}<span className={cn("shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 font-medium", c)}>{s}</span></div>
           ))}
         </div>
       </div>
-      <div className="relative -mx-5 h-3.5 rounded-b-2xl bg-gradient-to-b from-[#8d8987] to-[#3a3838]"><div className="mx-auto h-1.5 w-20 rounded-b-md bg-[#2c2c30]" /></div>
+      <div className="relative -mx-3 h-2.5 sm:-mx-5 sm:h-3.5 rounded-b-2xl bg-gradient-to-b from-[#8d8987] to-[#3a3838]"><div className="mx-auto h-1 w-20 rounded-b-md sm:h-1.5 bg-[#2c2c30]" /></div>
     </div>
   );
 }
@@ -78,28 +78,29 @@ export default function Landing() {
   return (
     <div className="bg-ambient min-h-full px-3 py-3 sm:px-6 sm:py-5">
       <div className="mx-auto max-w-6xl space-y-3">
-        <div className="bg-scene relative overflow-hidden rounded-[1.75rem] text-white shadow-xl">
-          <header className="flex items-center justify-between gap-4 bg-white/10 px-5 py-3 backdrop-blur-md sm:px-7">
+        {/* Premier écran : occupe exactement la hauteur visible (100svh moins les marges de la page) */}
+        <div className="bg-scene relative flex min-h-[calc(100svh-1.5rem)] flex-col overflow-hidden rounded-[1.75rem] text-white shadow-xl sm:min-h-[calc(100svh-2.5rem)]">
+          <header className="flex items-center justify-between gap-2 bg-white/10 px-4 py-2.5 backdrop-blur-md sm:gap-4 sm:px-7 sm:py-3 paysage:py-1.5">
             <Logo />
             <nav aria-label="Sections" className="hidden rounded-full bg-white/10 p-1 text-sm md:flex">
               {NAV.map(([href, label]) => <a key={href} href={href} className="rounded-full px-4 py-2 text-white/90 transition-colors hover:bg-navy-950 hover:text-white">{label}</a>)}
             </nav>
-            <Link to="/connexion" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 hover:bg-brand-100"><LogIn className="h-4 w-4" />Connexion</Link>
+            <Link to="/connexion" className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-3 text-sm font-semibold leading-5 text-slate-900 hover:bg-brand-100 sm:px-4 sm:py-2.5"><LogIn className="hidden h-4 w-4 min-[340px]:block" />Connexion</Link>
           </header>
 
-          <main className="grid items-center gap-10 px-6 pb-16 pt-12 sm:px-10 lg:grid-cols-[1.05fr_1fr_auto] lg:gap-8 lg:pb-20 lg:pt-16">
+          <main className="grid flex-1 content-evenly items-center gap-4 px-5 py-4 sm:gap-6 sm:px-10 sm:py-5 paysage:grid-cols-[1fr_auto] paysage:content-center paysage:gap-5 paysage:px-6 paysage:py-2 md:paysage:grid-cols-[1fr_auto_auto] lg:grid-cols-[1.05fr_1fr_auto] lg:content-center lg:gap-8">
             <div>
-              <Eyebrow dark>Audit de sécurité continu</Eyebrow>
-              <h1 className="mt-5 text-5xl font-bold leading-[0.98] sm:text-6xl xl:text-7xl">La sécurité, <span className="text-gradient block pb-2">prouvée.</span></h1>
-              <p className="mt-4 max-w-md text-base leading-7 text-white/85">UniAudit contrôle vos serveurs et vos sites, conserve les preuves et vous guide jusqu'à la correction.</p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Pill to="/connexion">Accéder à la plateforme</Pill>
-                <a href="#a-propos" className="group inline-flex items-center gap-3 px-2 py-2 text-sm font-medium"><span className="flex h-11 w-11 items-center justify-center rounded-full ring-1 ring-white/40 group-hover:bg-white/10"><ChevronDown className="h-4 w-4" /></span>Découvrir</a>
+              <div className="paysage:hidden"><Eyebrow dark>Audit de sécurité continu</Eyebrow></div>
+              <h1 className="mt-[clamp(0.5rem,2svh,1.25rem)] text-[clamp(2rem,min(13vw,10svh),4.5rem)] paysage:mt-0 paysage:text-[clamp(1.75rem,11svh,2.75rem)] font-bold leading-[0.98] lg:text-[clamp(2.5rem,min(5.6vw,11svh),5rem)]">La sécurité, <span className="text-gradient block pb-2">prouvée.</span></h1>
+              <p className="mt-[clamp(0.5rem,2svh,1rem)] max-w-md text-[0.9375rem] leading-6 text-white/85 sm:text-base sm:leading-7 paysage:text-sm paysage:leading-5">UniAudit contrôle vos serveurs et vos sites, conserve les preuves et vous guide jusqu'à la correction.</p>
+              <div className="mt-[clamp(0.75rem,2.5svh,2rem)] flex items-center gap-2 sm:gap-3">
+                <Pill to="/connexion">Accéder<span className="-ml-2 hidden min-[340px]:inline">à la plateforme</span></Pill>
+                <a href="#a-propos" className="group inline-flex items-center gap-3 text-sm font-medium sm:px-2"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-1 ring-white/40 group-hover:bg-white/10"><ChevronDown className="h-4 w-4" /></span><span className="sr-only sm:max-lg:not-sr-only min-[1180px]:not-sr-only paysage:sr-only">Découvrir</span></a>
               </div>
             </div>
-            <div className="px-5"><Laptop /></div>
-            <dl className="grid grid-cols-3 gap-4 rounded-2xl bg-white/10 p-5 ring-1 ring-white/20 backdrop-blur-md lg:w-36 lg:grid-cols-1 lg:gap-0 lg:divide-y lg:divide-white/15">
-              {[["46", "contrôles"], ["7", "référentiels"], ["4", "types de rapports"]].map(([n, l]) => <div key={l} className="flex flex-col-reverse justify-end lg:py-4"><dt className="text-xs text-white/80">{l}</dt><dd className="text-3xl font-bold tracking-tight">{n}</dd></div>)}
+            <div className="hidden px-3 sm:px-5 h-moyen:block lg:block paysage:hidden md:paysage:block"><Laptop /></div>
+            <dl className="grid grid-cols-3 gap-3 rounded-2xl bg-white/10 px-4 py-3 ring-1 paysage:grid-cols-1 paysage:gap-1.5 paysage:px-4 paysage:py-3 sm:p-5 ring-white/20 backdrop-blur-md lg:w-36 lg:grid-cols-1 lg:gap-0 lg:divide-y lg:divide-white/15">
+              {[["46", "contrôles"], ["7", "référentiels"], ["4", "types de rapports"]].map(([n, l]) => <div key={l} className="flex flex-col-reverse justify-end lg:py-[clamp(0.5rem,2svh,1rem)]"><dt className="text-xs leading-4 text-white/80">{l.startsWith("types de ") ? <><span className="hidden min-[480px]:inline">types de </span>rapports</> : l}</dt><dd className="text-2xl font-bold tracking-tight sm:text-3xl paysage:text-xl">{n}</dd></div>)}
             </dl>
           </main>
         </div>
