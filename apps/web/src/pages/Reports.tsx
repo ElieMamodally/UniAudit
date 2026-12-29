@@ -53,7 +53,7 @@ export default function Reports() {
         )}
         <Card className={can("reports.generate") ? "lg:col-span-2" : "lg:col-span-3"}>
           <CardHeader title="Rapports émis" actions={
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium hover:bg-slate-50">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-slate-300 px-3 py-1.5 text-xs font-medium hover:bg-slate-50">
               <Upload className="h-3.5 w-3.5" />Vérifier un PDF reçu
               <input type="file" accept="application/pdf" className="sr-only" onChange={(e) => e.target.files?.[0] && verify.mutate(e.target.files[0])} />
             </label>} />
