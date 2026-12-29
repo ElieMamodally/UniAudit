@@ -43,14 +43,14 @@ export default function Dashboard() {
               <div className="h-64">
                 <ResponsiveContainer>
                   <AreaChart data={trend} margin={{ left: -20, right: 8, top: 8 }}>
-                    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#14b8a6" stopOpacity={0.25} /><stop offset="100%" stopColor="#14b8a6" stopOpacity={0} /></linearGradient></defs>
-                    <CartesianGrid stroke="#e2e8f0" vertical={false} />
-                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} minTickGap={24} />
-                    <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
+                    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#7a5cfa" stopOpacity={0.25} /><stop offset="100%" stopColor="#7a5cfa" stopOpacity={0} /></linearGradient></defs>
+                    <CartesianGrid stroke="#e2e2e5" vertical={false} />
+                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#6b6b74" }} tickLine={false} axisLine={false} minTickGap={24} />
+                    <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: "#6b6b74" }} tickLine={false} axisLine={false} />
                     <ReferenceLine y={d.thresholds.green} stroke="#10b981" strokeDasharray="4 4" />
                     <ReferenceLine y={d.thresholds.orange} stroke="#f97316" strokeDasharray="4 4" />
                     <Tooltip formatter={(v: any) => [`${v} %`, "Score"]} />
-                    <Area type="monotone" dataKey="score" stroke="#0d9488" strokeWidth={2} fill="url(#g)" connectNulls />
+                    <Area type="monotone" dataKey="score" stroke="#6540ea" strokeWidth={2} fill="url(#g)" connectNulls />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -77,7 +77,7 @@ export default function Dashboard() {
         {d.services.length === 0 ? <Empty title="Aucun service">Créez un service et rattachez-y vos actifs dans « Services ».</Empty> : (
           <div className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-3">
             {d.services.map((s: any) => (
-              <div key={s.id} className="rounded-lg border border-slate-200 p-4">
+              <div key={s.id} className="rounded-2xl border border-slate-200 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div><div className="font-medium">{s.name}</div><div className="text-xs text-slate-500">Criticité {s.criticality}/5</div></div>
                   <ScoreBadge value={s.score?.value} band={s.band} />

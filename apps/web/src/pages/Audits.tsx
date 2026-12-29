@@ -92,7 +92,7 @@ function AssetPicker({ value, onChange, onlyValidated }: { value: string[]; onCh
   const assets = useQuery({ queryKey: ["assets"], queryFn: () => api("/assets") });
   if (assets.isLoading) return <Spinner />;
   return (
-    <div className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-slate-200 p-2">
+    <div className="max-h-64 space-y-1 overflow-y-auto rounded-2xl border border-slate-200 p-2">
       {assets.data?.map((a: any) => {
         const ok = a.ownership_status === "validated";
         return (

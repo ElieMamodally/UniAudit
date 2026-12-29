@@ -66,7 +66,7 @@ function Correlations({ items }: { items: any[] }) {
         description="Combinaisons d'écarts qui, ensemble, créent un risque plus élevé. Elles relèvent la priorité des écarts liés." />
       <CardBody className="space-y-3">
         {items.map((c) => (
-          <div key={c.id} className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-slate-200 p-3">
+          <div key={c.id} className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-slate-200 p-3">
             <div className="max-w-3xl">
               <div className="flex items-center gap-2"><MapBadge map={PRIORITY} value={c.severity} /><span className="font-medium">{c.title}</span><span className="text-xs text-slate-500">{c.rule} · {c.service}</span></div>
               <p className="mt-1 text-sm text-slate-600">{c.justification}</p>

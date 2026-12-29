@@ -1,29 +1,30 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { ShieldCheck, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "@/lib/api";
 import { useAuth, type Me } from "@/lib/auth";
+import { Mark } from "@/components/Brand";
 import { Button, ErrorBox, Field, Input } from "@/components/ui";
 
 function Shell({ children, subtitle, backTo }: { children: React.ReactNode; subtitle: string; backTo?: string }) {
   return (
-    <div className="flex min-h-full items-center justify-center bg-navy-900 px-4 py-12">
+    <div className="flex min-h-full items-center justify-center bg-scene px-4 py-12">
       <div className="w-full max-w-sm">
         {backTo && (
-          <Link to={backTo} className="mb-6 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white">
+          <Link to={backTo} className="mb-6 inline-flex items-center gap-2 text-sm text-white/80 hover:text-white">
             <ArrowLeft className="h-4 w-4" /> Retour
           </Link>
         )}
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-500/10 ring-1 ring-brand-400/20">
-            <ShieldCheck className="h-8 w-8 text-brand-400" />
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/25 backdrop-blur">
+            <Mark />
           </div>
-          <h1 className="mt-4 text-2xl font-semibold text-white">UniAudit</h1>
-          <p className="mt-1 text-sm text-slate-400">{subtitle}</p>
+          <h1 className="mt-4 text-3xl font-bold text-white">UniAudit</h1>
+          <p className="mt-1 text-sm text-white/80">{subtitle}</p>
         </div>
-        <div className="rounded-xl border border-white/10 bg-white p-6 shadow-2xl">{children}</div>
-        <p className="mt-6 text-center text-xs text-slate-500">Accès réservé aux utilisateurs autorisés.</p>
+        <div className="rounded-3xl bg-white p-7 shadow-2xl">{children}</div>
+        <p className="mt-6 text-center text-xs text-white/70">Accès réservé aux utilisateurs autorisés.</p>
       </div>
     </div>
   );

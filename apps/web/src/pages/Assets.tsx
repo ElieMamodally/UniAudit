@@ -88,7 +88,7 @@ export function AssetDialog({ asset, onClose }: { asset?: any; onClose: () => vo
         <div className="md:col-span-2">
           <Field label="Paramètres de contrôle (JSON)" error={paramError}
             hint="Ex. {&quot;allowed_ports&quot;: [22, 443], &quot;login_url&quot;: &quot;/connexion&quot;, &quot;backup_marker_path&quot;: &quot;/var/backups/.last&quot;}">
-            <textarea className="h-28 w-full rounded-md border border-slate-300 p-2 font-mono text-xs" value={v.params} onChange={(e) => { setParamError(""); setV({ ...v, params: e.target.value }); }} />
+            <textarea className="h-28 w-full rounded-2xl border border-slate-300 p-2 font-mono text-xs" value={v.params} onChange={(e) => { setParamError(""); setV({ ...v, params: e.target.value }); }} />
           </Field>
         </div>
         <div className="md:col-span-2"><ErrorBox error={m.error} /></div>
