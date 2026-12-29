@@ -5,15 +5,27 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import set_context
 from ..deps import Auth, Ctx, journal, now, problem, require, require_platform_admin
-from ..models import AuditLog, Membership, OneTimeToken, Organization, User
+from ..models import (
+    Asset,
+    AuditLog,
+    AuditRun,
+    Evidence,
+    Finding,
+    Membership,
+    OneTimeToken,
+    Organization,
+    Report,
+    Service,
+    User,
+)
 from ..rbac import ROLE_LABELS_FR, ROLES
 from ..security import new_token, token_hash
 from ..services.library_service import get_library, sync_definitions, thresholds_for
@@ -35,6 +47,19 @@ def org_dict(o: Organization) -> dict:
 
 
 # --- Plateforme --------------------------------------------------------------
+def _deletion_blockers(db: Session, org: Organization) -> list[str]:
+    """Raisons d'interdire la suppression : seule une organisation suspendue et vide peut disparaître."""
+    out = [] if org.status == "suspended" else ["organisation active"]
+    if db.scalar(select(Membership.id).where(Membership.organization_id == org.id,
+                                             Membership.revoked_at.is_(None)).limit(1)):
+        out.append("membres")
+    for model, label in ((Asset, "actifs"), (Service, "services"), (AuditRun, "audits"), (Finding, "écarts"),
+                         (Evidence, "preuves"), (Report, "rapports")):
+        if db.scalar(select(model.id).where(model.organization_id == org.id).limit(1)):
+            out.append(label)
+    return out
+
+
 class OrgCreate(BaseModel):
     name: str = Field(min_length=2, max_length=200)
     sector: str = Field(default="pme", max_length=50)
@@ -50,6 +75,7 @@ def list_all(auth: Auth = Depends(require_platform_admin)):
         d = org_dict(o)
         d["members"] = auth.db.scalar(select(func.count()).select_from(Membership)
                                       .where(Membership.organization_id == o.id, Membership.revoked_at.is_(None)))
+        d["deletable"] = not _deletion_blockers(auth.db, o)
         out.append(d)
     return out
 
@@ -79,6 +105,30 @@ def set_status(org_id: uuid.UUID, body: OrgStatus, auth: Auth = Depends(require_
     o.status = body.status
     journal(auth.db, o.id, auth.user.id, f"organization.{body.status}", "organization", o.id)
     return org_dict(o)
+
+
+class OrgDelete(BaseModel):
+    confirm_name: str = Field(max_length=200)
+
+
+@router.post("/admin/organizations/{org_id}/delete")
+def delete_org(org_id: uuid.UUID, body: OrgDelete, request: Request, auth: Auth = Depends(require_platform_admin)):
+    # Verrou : une adhésion ou un actif créé en parallèle attend, puis échoue sur la clé étrangère
+    o = auth.db.scalar(select(Organization).where(Organization.id == org_id).with_for_update())
+    if o is None:
+        raise problem(404, "introuvable")
+    blockers = _deletion_blockers(auth.db, o)
+    if blockers:
+        raise problem(409, "suppression impossible, seule une organisation suspendue et vide peut être supprimée : "
+                      + ", ".join(blockers), "not_deletable")
+    if body.confirm_name.strip() != o.name.strip():
+        raise problem(400, "le nom saisi ne correspond pas à l'organisation", "name_mismatch")
+    # Sans clé étrangère vers l'organisation : les invitations en attente doivent être retirées explicitement
+    auth.db.execute(delete(OneTimeToken).where(OneTimeToken.organization_id == o.id))
+    auth.db.execute(delete(Organization).where(Organization.id == o.id))
+    # Journal de la plateforme (organization_id nul) : la trace survit à l'organisation
+    journal(auth.db, None, auth.user.id, "organization.deleted", "organization", org_id, {"name": o.name}, request)
+    return {"deleted": True}
 
 
 @router.post("/admin/library/sync")

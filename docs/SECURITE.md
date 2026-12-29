@@ -9,6 +9,7 @@
 - **SSH** : empreinte d'hôte enregistrée au premier contact puis vérifiée strictement ; le mode « local » du CLI n'est jamais accessible depuis la plateforme.
 
 ## Plateforme
+- **Suppression d'une organisation** : réservée à l'administrateur plateforme, uniquement si elle est suspendue et vide (ni membre, ni actif, service, audit, écart, preuve ou rapport), avec saisie du nom. Les invitations en attente sont annulées et la suppression reste journalisée.
 - Mots de passe Argon2id, 12 caractères minimum, mots de passe courants refusés ; message d'erreur unique et temps de réponse homogène (pas d'énumération).
 - Verrouillage du compte après 5 échecs de mot de passe ou de code TOTP (15 min) et limitation par IP des échecs. L'IP vient d'un en-tête réécrit par le proxy (`UNIAUDIT_CLIENT_IP_HEADER`), jamais d'un `X-Forwarded-For` fourni par le client.
 - Calculs Argon2 simultanés bornés et corps de requête limité à 1 Mo (31 Mo pour vérifier un rapport) contre l'épuisement mémoire.
