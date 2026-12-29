@@ -21,6 +21,7 @@ import httpx
 from uniaudit_engine.connector import CheckContext, check
 from uniaudit_engine.result import NotVerifiable, Observation, Status
 
+from .guarded import guarded_client
 from .html_utils import login_form
 from .http import HTTPConnector
 
@@ -51,8 +52,8 @@ def _client(ctx: CheckContext) -> httpx.Client:
     def guard(request: httpx.Request) -> None:
         http.guard(request.url.host, request.url.port or (443 if request.url.scheme == "https" else 80))
 
-    return httpx.Client(verify=http.verify, timeout=ctx.options.timeout_s, follow_redirects=True,
-                        headers={"User-Agent": ctx.options.user_agent}, event_hooks={"request": [guard]})
+    return guarded_client(guard=http.guard, verify=http.verify, timeout=ctx.options.timeout_s, follow_redirects=True,
+                          user_agent=ctx.options.user_agent, event_hooks={"request": [guard]})
 
 
 def _consume(ctx: CheckContext, failure: bool) -> None:
@@ -98,7 +99,9 @@ def _logged_in(ctx: CheckContext, client: httpx.Client) -> tuple[bool, dict[str,
     redirected = urlparse(str(r.url)).path.rstrip("/") != urlparse(url).path.rstrip("/")
     ok = r.status_code == 200 and not redirected
     if ok and acc.get("logged_in_marker"):
-        ok = bool(re.search(acc["logged_in_marker"], r.text, re.I))
+        # Texte littéral et non expression régulière : un motif fourni par l'utilisateur
+        # pourrait bloquer le worker (retour arrière catastrophique)
+        ok = str(acc["logged_in_marker"]).lower() in r.text.lower()
     return ok, {"url": str(r.url), "status": r.status_code}
 
 

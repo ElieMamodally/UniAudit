@@ -127,10 +127,15 @@ def render_html(kind: str, data: dict[str, Any]) -> str:
     return _env.get_template(f"{kind}.html").render(kind_label=TYPES[kind], **data)
 
 
+def _no_fetch(url: str, *_, **__):
+    raise ValueError("ressource externe interdite dans un rapport")
+
+
 def html_to_pdf(html: str) -> bytes:
     from weasyprint import HTML  # import tardif : dépendances système (Pango)
 
-    return HTML(string=html, base_url=str(TEMPLATES)).write_pdf()
+    # Modèles autonomes : ni fichier local ni URL ne doivent pouvoir être chargés (SSRF, lecture de fichiers)
+    return HTML(string=html, url_fetcher=_no_fetch).write_pdf()
 
 
 def generate(db: Session, org: Organization, kind: str, start: datetime, end: datetime, user_id=None) -> Report:
@@ -140,20 +145,26 @@ def generate(db: Session, org: Organization, kind: str, start: datetime, end: da
     pdf = html_to_pdf(render_html(kind, data))
     digest = hashlib.sha256(pdf).hexdigest()
     rid = uuid.uuid4()
-    folder = get_settings().storage_dir / "reports" / str(org.id)
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{rid}.pdf"
-    path.write_bytes(pdf)
+    in_db = get_settings().reports_in_db
+    path = Path("")
+    if not in_db:
+        folder = get_settings().storage_dir / "reports" / str(org.id)
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{rid}.pdf"
+        path.write_bytes(pdf)
     sc = data["score"]
     rep = Report(id=rid, organization_id=org.id, type=kind,
                  title=f"{TYPES[kind]} – {org.name} – {end:%d/%m/%Y}", period_start=start, period_end=end,
-                 file_path=str(path), sha256=digest, created_by=user_id,
+                 file_path="" if in_db else str(path), content=pdf if in_db else None, sha256=digest, created_by=user_id,
                  coverage={"verified": sc.verified, "applicable": sc.applicable, "coverage": sc.coverage,
                            "score": sc.value})
     db.add(rep)
     return rep
 
 
-def verify_file(rep: Report) -> bool:
-    p = Path(rep.file_path)
-    return p.is_file() and hashlib.sha256(p.read_bytes()).hexdigest() == rep.sha256
+def load_pdf(rep: Report) -> bytes | None:
+    """Contenu du rapport, ou None s'il est absent ou altéré (empreinte SHA-256 différente)."""
+    data = rep.content
+    if data is None and rep.file_path and Path(rep.file_path).is_file():
+        data = Path(rep.file_path).read_bytes()
+    return data if data is not None and hashlib.sha256(data).hexdigest() == rep.sha256 else None

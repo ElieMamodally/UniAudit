@@ -61,7 +61,7 @@ def create_org(body: OrgCreate, auth: Auth = Depends(require_platform_admin)):
     auth.db.flush()
     invitation = None
     if body.admin_email:
-        invitation = _invite(auth.db, o, body.admin_email, "org_admin", auth.user.id)
+        invitation = _invite(auth.db, o, body.admin_email, "org_admin")
     journal(auth.db, o.id, auth.user.id, "organization.created", "organization", o.id,
             {"profile": body.profile, "admin": body.admin_email})
     return {**org_dict(o), "invitation_link": invitation}
@@ -149,14 +149,17 @@ class InviteIn(BaseModel):
     expires_in_days: int | None = Field(default=None, ge=1, le=365)
 
 
-def _invite(db: Session, org: Organization, email: str, role: str, by) -> str:
+def _invite(db: Session, org: Organization, email: str, role: str, membership_expires: datetime | None = None
+            ) -> str | None:
+    """Crée l'invitation et l'envoie. Le lien n'est renvoyé que si l'e-mail n'est pas parti."""
     token = new_token()
     db.add(OneTimeToken(purpose="invitation", token_hash=token_hash(token), organization_id=org.id, email=email,
-                        role=role, expires_at=now() + timedelta(days=7)))
-    link = f"{get_settings().public_url}/invitation?token={token}"
-    send_email([email], f"[UniAudit] Invitation – {org.name}",
-               f"Vous êtes invité(e) à rejoindre {org.name} ({ROLE_LABELS_FR[role]}).\nLien valable 7 jours : {link}")
-    return link
+                        role=role, membership_expires_at=membership_expires, expires_at=now() + timedelta(days=7)))
+    link = f"{get_settings().public_url}/invitation#token={token}"
+    sent = send_email([email], f"[UniAudit] Invitation – {org.name}".replace("\n", " ").replace("\r", " "),
+                      f"Vous êtes invité(e) à rejoindre {org.name} ({ROLE_LABELS_FR[role]}).\n"
+                      f"Lien valable 7 jours : {link}")
+    return None if sent else link
 
 
 @router.post("/organizations/current/members", status_code=201)
@@ -175,10 +178,9 @@ def invite(body: InviteIn, ctx: Ctx = Depends(require("org.manage"))):
             m.role, m.expires_at, m.revoked_at = body.role, expires, None
         ctx.log("member.added", "user", existing.id, {"role": body.role, "expires_at": str(expires)})
         return {"added": True}
-    link = _invite(ctx.db, org, body.email, body.role, ctx.user.id)
+    link = _invite(ctx.db, org, body.email, body.role, expires)
     ctx.log("member.invited", "invitation", None, {"email": body.email, "role": body.role})
-    # Le lien n'est renvoyé qu'en développement (sans SMTP) pour faciliter les essais
-    return {"invited": True, "invitation_link": link if not get_settings().smtp_host else None}
+    return {"invited": True, "invitation_link": link}
 
 
 class MemberUpdate(BaseModel):

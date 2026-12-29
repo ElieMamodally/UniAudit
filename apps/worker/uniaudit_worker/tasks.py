@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 
 from croniter import croniter
 from sqlalchemy import select, text
+from uniaudit_api.config import get_settings
 from uniaudit_api.db import new_session, set_context
 from uniaudit_api.deps import journal, now
 from uniaudit_api.models import Asset, AuditRun, Organization, Schedule
@@ -37,6 +38,16 @@ def run_audit(run_id: str, org_id: str) -> str:
         raise
     finally:
         db.close()
+
+
+def submit_audit(run_id: str, org_id: str) -> None:
+    """Met un audit en file : Celery, ou pool intégré à l'API si UNIAUDIT_INLINE_WORKER."""
+    if get_settings().inline_worker:
+        from . import inline
+
+        inline.submit(run_id, org_id)
+    else:
+        run_audit.delay(run_id, org_id)
 
 
 def _org_ids() -> list[uuid.UUID]:
@@ -73,7 +84,7 @@ def dispatch_due_schedules() -> int:
                     journal(db, org_id, None, "schedule.skipped", "schedule", s.id, {"reason": str(exc)})
                     continue
                 db.commit()
-                run_audit.delay(str(run.id), str(org_id))
+                submit_audit(str(run.id), str(org_id))
                 launched += 1
             db.commit()
         finally:

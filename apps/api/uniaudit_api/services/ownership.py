@@ -12,7 +12,8 @@ import dns.resolver
 import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from uniaudit_engine.network_guard import BlockedTarget, check_host
+from uniaudit_connectors.guarded import guarded_client
+from uniaudit_engine.network_guard import BlockedTarget
 
 from ..config import get_settings
 from ..deps import now
@@ -63,10 +64,10 @@ def _dns_values(domain: str) -> list[str]:
 def _http_content(domain: str) -> list[str]:
     allowed = get_settings().lab_allowed_cidrs
     found = []
-    for scheme, port in (("https", 443), ("http", 80)):
+    for scheme in ("https", "http"):
         try:
-            check_host(domain, allowed, port)
-            r = httpx.get(f"{scheme}://{domain}{WELL_KNOWN}", timeout=8, follow_redirects=False)
+            with guarded_client(allowed, timeout=8) as client:
+                r = client.get(f"{scheme}://{domain}{WELL_KNOWN}")
             if r.status_code == 200:
                 found.append(r.text.strip()[:200])
         except BlockedTarget as exc:

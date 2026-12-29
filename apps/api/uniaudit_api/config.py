@@ -1,6 +1,8 @@
 """Paramètres de la plateforme (couche « Plateforme » de la configuration par couches)."""
 from __future__ import annotations
 
+import base64
+import os
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote, urlsplit, urlunsplit
@@ -53,6 +55,15 @@ class Settings(BaseSettings):
     allow_single_role: bool = False
     redis_url: str = "redis://localhost:56379/0"
     celery_eager: bool = False
+    # Hébergement à un seul service : audits et planifications exécutés dans l'API, sans Celery ni Redis
+    inline_worker: bool = False
+    web_dir: Path | None = None  # interface compilée servie par l'API (None : servie par nginx)
+    reports_in_db: bool = False  # PDF en base quand le disque de l'hébergeur est éphémère
+    # En-tête d'adresse client réécrit par le proxy de confiance (Render/Cloudflare : CF-Connecting-IP)
+    client_ip_header: str = ""
+    # Premier administrateur plateforme, créé seulement s'il n'en existe aucun
+    bootstrap_admin_email: str = ""
+    bootstrap_admin_password: str = ""
 
     # Secrets : jamais dans Git (voir .env.example)
     session_secret: str = Field(default="dev-only-change-me-0123456789abcdef", min_length=32)
@@ -108,6 +119,10 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     s = Settings()
+    external = os.environ.get("RENDER_EXTERNAL_URL", "").rstrip("/")
+    if external:  # URL attribuée par Render, sauf valeur explicite (domaine personnalisé)
+        s = s.model_copy(update={k: external for k in ("public_url", "frontend_origin")
+                                 if k not in s.model_fields_set or not getattr(s, k)})
     # Déploiement managé avec deux rôles : si l'URL applicative n'est pas fournie explicitement,
     # on la dérive de l'URL admin avec le rôle applicatif non-privilégié.
     # En mode « rôle unique » (UNIAUDIT_ALLOW_SINGLE_ROLE), aucun rôle n'est dérivé :
@@ -122,9 +137,16 @@ def get_settings() -> Settings:
         or len(s.session_secret) < 32
         or not s.secrets_key
         or not s.cookie_secure
-        or s.ip_pseudonymization_salt == "dev-salt"
+        or s.ip_pseudonymization_salt in ("", "dev-salt")
     ):
         raise RuntimeError("configuration de production incomplète : secrets et cookie_secure obligatoires")
+    if s.is_prod:
+        try:
+            key_ok = len(base64.urlsafe_b64decode(s.secrets_key.strip().replace("+", "-").replace("/", "_"))) == 32
+        except ValueError:
+            key_ok = False
+        if not key_ok:
+            raise RuntimeError("UNIAUDIT_SECRETS_KEY invalide : 32 octets en base64 attendus")
     if s.is_prod and s.database_url == s.database_admin_url and not s.allow_single_role:
         raise RuntimeError(
             "configuration de production incomplète : UNIAUDIT_DATABASE_URL doit utiliser le rôle applicatif "

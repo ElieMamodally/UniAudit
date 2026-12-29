@@ -20,6 +20,7 @@ from uniaudit_engine.evaluator import evaluate
 from uniaudit_engine.result import NotVerifiable, Observation, Status
 
 from .command_guard import check_command
+from .guarded import connect_pinned
 
 PERMISSION_DENIED = re.compile(r"permission denied|operation not permitted|must be root|not permitted", re.I)
 SAFE_PATH = re.compile(r"^/[A-Za-z0-9._/-]{1,250}$")
@@ -56,18 +57,20 @@ class SSHConnector(Connector):
         import paramiko
 
         port = int(access.get("port", 22))
-        self.guard(self.target.address, port)
+        ips = self.guard(self.target.address, port)
         self.client = paramiko.SSHClient()
         expected_fp = access.get("host_key_fingerprint")
         # Empreinte connue : vérification stricte. Premier contact : on l'enregistre (TOFU)
         # dans la preuve pour qu'elle soit épinglée par l'API aux exécutions suivantes.
         self.client.set_missing_host_key_policy(_PinnedPolicy(expected_fp))
         pkey = _load_key(access["private_key"], access.get("passphrase")) if access.get("private_key") else None
+        # La connexion part vers l'adresse validée : pas de seconde résolution DNS (rebinding)
+        sock = connect_pinned(self.target.address, port, ips, self.options.timeout_s)
         self.client.connect(
             hostname=self.target.address, port=port, username=access["username"],
             password=access.get("password"), pkey=pkey, timeout=self.options.timeout_s,
             banner_timeout=self.options.timeout_s, auth_timeout=self.options.timeout_s,
-            allow_agent=False, look_for_keys=False,
+            allow_agent=False, look_for_keys=False, sock=sock,
         )
         transport = self.client.get_transport()
         if transport is not None:
