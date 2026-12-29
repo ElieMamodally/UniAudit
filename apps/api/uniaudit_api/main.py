@@ -21,7 +21,7 @@ def create_app() -> FastAPI:
     s = get_settings()
     app = FastAPI(title="UniAudit API", version="1.0.0", docs_url=f"{API}/docs" if s.env != "prod" else None,
                   redoc_url=None, openapi_url=f"{API}/openapi.json" if s.env != "prod" else None)
-    app.add_middleware(CORSMiddleware, allow_origins=[s.frontend_origin], allow_credentials=True,
+    app.add_middleware(CORSMiddleware, allow_origins=s.frontend_origins, allow_credentials=True,
                        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
                        allow_headers=["Content-Type", "X-CSRF-Token", "X-Organization-Id"])
 

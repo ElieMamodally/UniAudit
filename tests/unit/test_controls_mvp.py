@@ -17,6 +17,8 @@ LASTLOG_HDR = "Username         Port     From             Latest\n"
 SS_GOOD = ("tcp LISTEN 0 128 0.0.0.0:22 0.0.0.0:*\ntcp LISTEN 0 511 0.0.0.0:443 0.0.0.0:*\n"
            "tcp LISTEN 0 80 127.0.0.1:3306 0.0.0.0:*\n")
 SS_BAD = SS_GOOD + "tcp LISTEN 0 80 0.0.0.0:3306 0.0.0.0:*\ntcp LISTEN 0 80 [::]:5432 [::]:*\n"
+APT_SECURITY = ("Inst libssl3 [3.0.15-1] (3.0.17-1 Debian-Security:12/stable-security [amd64])\n"
+                "Inst tzdata [2025a] (2025b Debian:12.11/stable [all])\nConf libssl3\n")
 
 LINUX_CASES = {
     # id: (réponses conformes, réponses non conformes)
@@ -27,8 +29,9 @@ LINUX_CASES = {
     "SRV-05": ([(r"getent passwd", PASSWD), (r"lastlog", LASTLOG_HDR)],
                [(r"getent passwd", PASSWD), (r"lastlog", LASTLOG_HDR + "alice  **Never logged in**\n")]),
     "SRV-06": ([(r"getent group", "sudo:x:27:alice\n")], [(r"getent group", "sudo:x:27:alice,bob\n")]),
-    "SRV-07": ([(r"command -v", "/usr/bin/apt-get"), (r"apt-get -s", "0\n")],
-               [(r"command -v", "/usr/bin/apt-get"), (r"apt-get -s", "3\n")]),
+    "SRV-07": ([(r"command -v", "/usr/bin/apt-get"), (r"apt-get -s", "0 upgraded, 0 newly installed.\n"),
+                (r"stat -c %Y /var/lib/apt/lists", "4\n" + days_ago(1))],
+               [(r"command -v", "/usr/bin/apt-get"), (r"apt-get -s", APT_SECURITY)]),
     "SRV-08": ([(r"stat -c %Y /var/log/apt", days_ago(3))], [(r"stat -c %Y /var/log/apt", days_ago(60))]),
     "SRV-09": ([(r"ufw firewalld", "active\ninactive\ninactive\n")],
                [(r"ufw firewalld", "inactive\ninactive\ninactive\n0\n")]),
@@ -114,3 +117,40 @@ def test_no_cms_is_not_applicable(monkeypatch, library):
     target = Target("web", "https://site.test")
     [r] = run_target(target, [library.controls["WEB-11"]], library, options=OPTS)
     assert r.status == Status.NOT_APPLICABLE
+
+
+# --- Faux « conforme » relevés lors du premier audit réel du laboratoire ---------------
+def _linux(monkeypatch, library, control_id, responses, code=0):
+    from uniaudit_connectors.ssh_linux import SSHConnector
+
+    history = install_fake_ssh(monkeypatch, responses)
+    if code:
+        fake_run = SSHConnector.run
+        monkeypatch.setattr(SSHConnector, "run", lambda self, c: (code if "-s" in c.split() else 0, *fake_run(self, c)[1:]))
+    target = Target("linux", "srv.test", access=ROOT_SSH, params=LINUX_PARAMS)
+    [r] = run_target(target, [library.controls[control_id]], library, "pme", options=OPTS)
+    return r, history
+
+
+@pytest.mark.parametrize(("index", "code"), [("0\n" + days_ago(0), 0), ("", 0), ("4\n" + days_ago(40), 0),
+                                             ("4\n" + days_ago(0), 100)],
+                         ids=["index_absent", "index_illisible", "index_ancien", "commande_en_echec"])
+def test_no_update_found_is_not_proof_of_up_to_date(monkeypatch, library, index, code):
+    r, _ = _linux(monkeypatch, library, "SRV-07", [(r"command -v", "/usr/bin/apt-get"), (r"apt-get -s", ""),
+                                                   (r"stat -c %Y /var/lib/apt/lists", index)], code)
+    assert r.status == Status.NOT_VERIFIABLE, r.message
+
+
+@pytest.mark.parametrize(("procs", "expected"), [("sshd\nps\n", Status.NON_COMPLIANT),
+                                                 ("sshd\nfail2ban-server\n", Status.COMPLIANT)])
+def test_detection_is_not_matched_by_its_own_command(monkeypatch, library, procs, expected):
+    r, history = _linux(monkeypatch, library, "AUTH-10", [(r"ps -eo comm", procs)])
+    assert r.status == expected
+    assert not any("pgrep -f" in c for c in history)
+
+
+def test_audit_account_is_not_reported_inactive(monkeypatch, library):
+    users = "audit:x:1000:1000::/home/audit:/bin/bash\nbob:x:1001:1001::/home/bob:/bin/bash\n"
+    r, _ = _linux(monkeypatch, library, "SRV-05", [
+        (r"getent passwd", users), (r"lastlog", LASTLOG_HDR + "audit  **Never logged in**\nbob  **Never logged in**\n")])
+    assert r.observed_value == ["bob"]

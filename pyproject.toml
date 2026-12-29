@@ -27,6 +27,7 @@ dependencies = [
   "dnspython>=2.6",
   "celery>=5.4",
   "redis>=5.0",
+  "packaging>=23",  # importé par kombu (transport Redis) sans être déclaré
   "croniter>=2.0",
   "jinja2>=3.1",
   "weasyprint>=62",
@@ -41,6 +42,9 @@ uniaudit-engine = "uniaudit_engine.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["packages/engine", "packages/connectors", "apps/api", "apps/worker"]
+
+[tool.setuptools.package-data]
+uniaudit_api = ["services/report_templates/*.html"]
 
 [tool.ruff]
 line-length = 130

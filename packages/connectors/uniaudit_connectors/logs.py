@@ -17,10 +17,10 @@ CMD_FAILURES = (
     " || cat /var/log/auth.log /var/log/secure 2>/dev/null )"
     " | grep -E 'Failed password|Invalid user|authentication failure' | tail -n 20000"
 )
-CMD_DETECTION = (
-    "systemctl is-active fail2ban crowdsec sshguard wazuh-agent 2>/dev/null;"
-    " pgrep -f 'fail2ban-server|crowdsec|sshguard|wazuh' >/dev/null 2>&1 && echo active"
-)
+CMD_DETECTION = "systemctl is-active fail2ban crowdsec sshguard wazuh-agent 2>/dev/null"
+# Noms de processus seulement : « pgrep -f » trouverait sa propre ligne de commande dans le shell SSH
+CMD_PROCESSES = "ps -eo comm="
+DETECTION_PROCESSES = ("fail2ban", "crowdsec", "sshguard", "wazuh")
 IP_RE = re.compile(r"from\s+(\d{1,3}(?:\.\d{1,3}){3}|[0-9a-f:]{3,39})\b", re.I)
 HOUR_RE = re.compile(r"^(\w{3}\s+\d+\s+\d{2})|^(\d{4}-\d{2}-\d{2}T\d{2})")
 
@@ -62,7 +62,9 @@ def auth_failure_indicators(ctx: CheckContext, v: dict[str, Any]) -> Observation
     lines = [line for line in out.splitlines() if line.strip()]
     ind = failure_indicators(lines, salt=str(ctx.params.get("pseudonymization_salt", "uniaudit")))
     _, active, _ = ssh.run(CMD_DETECTION)
-    ind["detection_active"] = "active" in active.split()
+    _, procs, _ = ssh.run(CMD_PROCESSES)
+    ind["detection_active"] = "active" in active.split() or any(
+        p.strip().startswith(DETECTION_PROCESSES) for p in procs.splitlines())
     threshold = int(v["params"].get("max_failures_per_ip", 50))
     if ind["detection_active"]:
         status, msg = Status.COMPLIANT, "mécanisme de détection/blocage actif"

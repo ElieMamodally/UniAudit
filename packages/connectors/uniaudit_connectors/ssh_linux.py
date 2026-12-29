@@ -221,6 +221,8 @@ def inactive_accounts(ctx, v):
         raise NotVerifiable("lastlog indisponible sur cette distribution")
     stale = sorted({line.split()[0] for line in out.splitlines()[1:] if line.split() and line.split()[0] in humans})
     allowed = set(ctx.params.get("inactive_accounts_allowed", []))
+    # Le compte d'audit est utilisé à l'instant, mais une session SSH sans terminal n'alimente pas lastlog
+    allowed.add((ctx.target.access.get("ssh_readonly") or {}).get("username"))
     stale = [a for a in stale if a not in allowed]
     return Observation(stale, _method(cmd), {**ev, "stdout": "", "human_accounts": len(humans), "inactive": stale})
 
@@ -237,8 +239,14 @@ def privileged_group_members(ctx, v):
 
 # --- Correctifs ------------------------------------------------------------
 
-CMD_APT_SIM = "apt-get -s -o Debug::NoLocking=1 upgrade 2>/dev/null | grep -E '^Inst' | grep -ci security"
-CMD_DNF_SEC = "dnf -q updateinfo list --security 2>/dev/null | wc -l"
+# --with-new-pkgs : sans lui, les correctifs du noyau (nouveau paquet) ne sont pas listés
+CMD_APT_SIM = "apt-get -s -o Debug::NoLocking=1 --with-new-pkgs upgrade"
+CMD_APT_INDEX = ("stat -c %Y /var/lib/apt/lists/*_Packages* 2>/dev/null | wc -l;"
+                 " stat -c %Y /var/lib/apt/lists /var/lib/apt/lists/*_InRelease"
+                 " /var/lib/apt/periodic/update-success-stamp 2>/dev/null | sort -n | tail -n 1")
+CMD_DNF_SEC = "dnf -q updateinfo list --security"
+CMD_YUM_SEC = "yum -q updateinfo list security"
+APT_INDEX_MAX_DAYS = 7
 CMD_PKG = "command -v apt-get || command -v dnf || command -v yum"
 
 
@@ -251,13 +259,29 @@ def _package_manager(ctx) -> str:
 
 @check("ssh", "pending_security_updates", targets=("linux",))
 def pending_security_updates(ctx, v):
-    """Nombre de mises à jour de sécurité en attente (simulation, aucune installation)."""
+    """Nombre de mises à jour de sécurité en attente (simulation, aucune installation).
+
+    « Zéro » n'est une preuve que si la commande a réussi et si l'index des paquets est
+    présent et récent ; sinon le contrôle est non vérifiable, jamais conforme."""
     pm = _package_manager(ctx)
-    cmd = CMD_APT_SIM if pm == "apt-get" else CMD_DNF_SEC
+    cmd = {"apt-get": CMD_APT_SIM, "dnf": CMD_DNF_SEC}.get(pm, CMD_YUM_SEC)
     ssh: SSHConnector = ctx.connector("ssh")
-    _, out, err = ssh.run(cmd)
-    n = int((out.strip().splitlines() or ["0"])[-1] or 0)
-    return Observation(n, _method(cmd) + " (simulation)", {"command": cmd, "count": n, "package_manager": pm})
+    code, out, _ = ssh.run(cmd)
+    if code != 0:
+        raise NotVerifiable(f"simulation des mises à jour impossible ({pm}, code {code})")
+    lines = [line for line in out.splitlines() if line.strip()]
+    evidence: dict[str, Any] = {"command": cmd, "package_manager": pm}
+    if pm == "apt-get":
+        lines = [line for line in lines if line.startswith("Inst ") and "security" in line.lower()]
+        if not lines:
+            index = _exec(ctx, CMD_APT_INDEX)[0].split()
+            if len(index) < 2 or index[0] == "0":
+                raise NotVerifiable("index des paquets absent : lancer « apt-get update » sur le serveur")
+            age = int((time.time() - int(index[1])) // 86400)
+            evidence["index_age_days"] = age
+            if age > APT_INDEX_MAX_DAYS:
+                raise NotVerifiable(f"index des paquets vieux de {age} jours : lancer « apt-get update » sur le serveur")
+    return Observation(len(lines), _method(cmd) + " (simulation)", {**evidence, "count": len(lines)})
 
 
 CMD_LAST_UPDATE = ("stat -c %Y /var/log/apt/history.log /var/log/dnf.rpm.log /var/log/yum.log"

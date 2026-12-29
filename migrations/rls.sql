@@ -1,24 +1,31 @@
 -- UniAudit : rôle applicatif, Row Level Security et tables en ajout seul (CDC §9, §10).
 -- Exécuté par la migration 0002 avec le rôle propriétaire. :app_password est substitué.
 
+-- Sur un hébergeur managé (Render), le rôle de migration peut ne pas avoir CREATEROLE :
+-- dans ce cas on conserve le rôle propriétaire non-superuser de l'hébergeur (RLS FORCE ci-dessous).
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'uniaudit_app') THEN
     CREATE ROLE uniaudit_app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
   END IF;
+  ALTER ROLE uniaudit_app WITH PASSWORD :'app_password';
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'CREATE ROLE indisponible : repli sur le rôle propriétaire (RLS FORCE appliqué)';
 END $$;
-ALTER ROLE uniaudit_app WITH PASSWORD :'app_password';
 
-GRANT USAGE ON SCHEMA public TO uniaudit_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO uniaudit_app;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO uniaudit_app;
-REVOKE ALL ON alembic_version FROM uniaudit_app;
-GRANT SELECT ON alembic_version TO uniaudit_app;
-
--- Preuves et journal : ajout seul pour le rôle applicatif
-REVOKE UPDATE, DELETE, TRUNCATE ON evidence, audit_logs FROM uniaudit_app;
--- Exception unique : la conservation légale d'une preuve peut être posée (colonne legal_hold)
-GRANT UPDATE (legal_hold) ON evidence TO uniaudit_app;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'uniaudit_app') THEN
+    EXECUTE 'GRANT USAGE ON SCHEMA public TO uniaudit_app';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO uniaudit_app';
+    EXECUTE 'GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO uniaudit_app';
+    EXECUTE 'REVOKE ALL ON alembic_version FROM uniaudit_app';
+    EXECUTE 'GRANT SELECT ON alembic_version TO uniaudit_app';
+    EXECUTE 'REVOKE UPDATE, DELETE, TRUNCATE ON evidence, audit_logs FROM uniaudit_app';
+    EXECUTE 'GRANT UPDATE (legal_hold) ON evidence TO uniaudit_app';
+    EXECUTE 'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO uniaudit_app';
+  END IF;
+END $$;
 
 -- Fonctions de contexte
 CREATE OR REPLACE FUNCTION app_current_org() RETURNS uuid LANGUAGE sql STABLE AS
@@ -106,6 +113,10 @@ BEGIN
   RETURN n;
 END $$;
 REVOKE ALL ON FUNCTION uniaudit_purge(uuid, timestamptz) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION uniaudit_purge(uuid, timestamptz) TO uniaudit_app;
-
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO uniaudit_app;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'uniaudit_app') THEN
+    REVOKE ALL ON FUNCTION uniaudit_purge(uuid, timestamptz) FROM uniaudit_app;
+    GRANT EXECUTE ON FUNCTION uniaudit_purge(uuid, timestamptz) TO uniaudit_app;
+  END IF;
+END $$;

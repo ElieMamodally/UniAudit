@@ -3,11 +3,39 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import quote, urlsplit, urlunsplit
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _normalize_db_url(url: str) -> str:
+    """Compatibilité hébergeurs (Render fournit postgres:// ou postgresql://)."""
+    url = (url or "").strip()
+    if url.startswith("postgres://"):
+        url = "postgresql+psycopg://" + url[len("postgres://") :]
+    elif url.startswith("postgresql://") and "+" not in url.split("://", 1)[0]:
+        url = "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
+
+
+def _derive_app_db_url(admin_url: str, app_password: str, app_user: str = "uniaudit_app") -> str:
+    """Construit l'URL du rôle applicatif (sans BYPASSRLS) à partir de l'URL admin."""
+    if not admin_url:
+        return admin_url
+    parts = urlsplit(admin_url)
+    if not parts.hostname:
+        return admin_url
+    userinfo = quote(app_user, safe="")
+    if app_password:
+        userinfo += ":" + quote(app_password, safe="")
+    host = parts.hostname
+    netloc = f"{userinfo}@{host}"
+    if parts.port:
+        netloc += f":{parts.port}"
+    return urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
 
 
 class Settings(BaseSettings):
@@ -19,6 +47,10 @@ class Settings(BaseSettings):
     # Rôle propriétaire : migrations et purge uniquement
     database_admin_url: str = "postgresql+psycopg://postgres:postgres@localhost:55432/uniaudit"
     app_db_password: str = "uniaudit_app"
+    app_db_user: str = "uniaudit_app"
+    # Repli hébergeur managé (Render) : si CREATE ROLE est refusé, le rôle unique
+    # non-superuser du Blueprint reste utilisé avec RLS FORCE sur toutes les tables.
+    allow_single_role: bool = False
     redis_url: str = "redis://localhost:56379/0"
     celery_eager: bool = False
 
@@ -29,6 +61,7 @@ class Settings(BaseSettings):
 
     library_path: Path = REPO_ROOT / "library"
     storage_dir: Path = REPO_ROOT / "storage"
+    # Origines front autorisées (CORS), séparées par des virgules.
     frontend_origin: str = "http://localhost:5173"
     public_url: str = "http://localhost:5173"
 
@@ -53,6 +86,20 @@ class Settings(BaseSettings):
     smtp_from: str = "uniaudit@localhost"
     smtp_starttls: bool = True
 
+    @field_validator("database_url", "database_admin_url", mode="before")
+    @classmethod
+    def _db_urls(cls, v: str) -> str:
+        return _normalize_db_url(str(v))
+
+    @field_validator("frontend_origin", "public_url", mode="before")
+    @classmethod
+    def _strip_urls(cls, v: str) -> str:
+        return str(v).strip().rstrip("/")
+
+    @property
+    def frontend_origins(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.frontend_origin.split(",") if o.strip()]
+
     @property
     def is_prod(self) -> bool:
         return self.env == "prod"
@@ -61,7 +108,26 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     s = Settings()
-    if s.is_prod and (s.session_secret.startswith("dev-") or not s.secrets_key or not s.cookie_secure
-                      or s.ip_pseudonymization_salt == "dev-salt"):
+    # Déploiement managé avec deux rôles : si l'URL applicative n'est pas fournie explicitement,
+    # on la dérive de l'URL admin avec le rôle applicatif non-privilégié.
+    # En mode « rôle unique » (UNIAUDIT_ALLOW_SINGLE_ROLE), aucun rôle n'est dérivé :
+    # on garde le rôle non-superuser de l'hébergeur avec RLS FORCE actif.
+    if (s.is_prod and not s.allow_single_role and s.database_url == s.database_admin_url
+            and s.app_db_password not in ("", "uniaudit_app")):
+        derived = _derive_app_db_url(s.database_admin_url, s.app_db_password, s.app_db_user)
+        if derived != s.database_url:
+            s = s.model_copy(update={"database_url": derived})
+    if s.is_prod and (
+        s.session_secret.startswith("dev-")
+        or len(s.session_secret) < 32
+        or not s.secrets_key
+        or not s.cookie_secure
+        or s.ip_pseudonymization_salt == "dev-salt"
+    ):
         raise RuntimeError("configuration de production incomplète : secrets et cookie_secure obligatoires")
+    if s.is_prod and s.database_url == s.database_admin_url and not s.allow_single_role:
+        raise RuntimeError(
+            "configuration de production incomplète : UNIAUDIT_DATABASE_URL doit utiliser le rôle applicatif "
+            "(distinct de UNIAUDIT_DATABASE_ADMIN_URL) pour appliquer l'isolation RLS"
+        )
     return s

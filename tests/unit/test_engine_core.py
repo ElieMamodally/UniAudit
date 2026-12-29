@@ -13,7 +13,7 @@ from uniaudit_engine.scoring import Score, ScoreItem, asset_score, band, weighte
 # --- garde-fou des commandes ------------------------------------------------
 @pytest.mark.parametrize("cmd", [
     "cat /etc/ssh/sshd_config", "getent group sudo wheel", "ss -Htuln",
-    "apt-get -s -o Debug::NoLocking=1 upgrade 2>/dev/null | grep -E '^Inst' | grep -ci security",
+    "apt-get -s -o Debug::NoLocking=1 --with-new-pkgs upgrade",
     "awk -F: '($2 == \"\") {print $1}' /etc/shadow", "systemctl is-active auditd",
     "stat -c '%a %U %G' /etc/shadow", "ufw status", "nft list ruleset",
 ])

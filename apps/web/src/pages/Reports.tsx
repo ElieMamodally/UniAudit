@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Download, ShieldCheck, ShieldAlert, Upload } from "lucide-react";
 import { api, download } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { Badge, Button, Card, CardBody, CardHeader, Empty, ErrorBox, Field, Input, PageHeader, Select, Spinner, Table, Td, Th } from "@/components/ui";
+import { Badge, Button, Card, CardBody, CardHeader, Empty, ErrorBox, Field, Input, Notice, PageHeader, Select, Spinner, Table, Td, Th } from "@/components/ui";
 import { fmtDate, fmtDateTime, pct } from "@/lib/utils";
 
 const TYPES: Record<string, [string, string]> = {
@@ -44,6 +44,8 @@ export default function Reports() {
                   <Field label="Au"><Input type="date" value={v.end} onChange={(e) => setV({ ...v, end: e.target.value })} /></Field>
                 </div>
                 <ErrorBox error={gen.error} />
+                {gen.isPending && <Notice pending>Génération du PDF en cours. Cela peut prendre une vingtaine de secondes.</Notice>}
+                {gen.isSuccess && <Notice>Rapport généré. Il est disponible dans « Rapports émis ».</Notice>}
                 <Button className="w-full" loading={gen.isPending}><FileText className="h-4 w-4" />Générer le PDF</Button>
               </form>
             </CardBody>

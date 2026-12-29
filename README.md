@@ -30,6 +30,7 @@ docker compose exec api python scripts/seed_demo.py --simulate
 ```
 
 Développement local, tests et laboratoire : [docs/INSTALLATION.md](docs/INSTALLATION.md).
+Déploiement Render (Blueprint Docker) : [docs/DEPLOIEMENT_RENDER.md](docs/DEPLOIEMENT_RENDER.md).
 
 ## Documentation
 

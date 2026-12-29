@@ -52,7 +52,7 @@ def after_run(db: Session, org: Organization, run: AuditRun, new: list[Finding],
     certs = db.scalars(select(Result).where(Result.run_id == run.id, Result.control_code == "WEB-05",
                                             Result.status == "non_compliant"))
     for r in certs:
-        lines.append(f"Certificat à renouveler : {r.message}")
+        lines.append(f"Certificat à vérifier : {r.message}")
     if run.status in ("failed", "partial") or critical or len(lines) > 1:
         lines.append(f"\nDétails : {url}")
         send_email(to, f"[UniAudit] {org.name} – audit {run.status}", "\n".join(lines))

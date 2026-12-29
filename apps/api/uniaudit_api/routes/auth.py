@@ -185,7 +185,10 @@ class CodeIn(BaseModel):
 
 @router.post("/mfa/verify")
 def mfa_verify(body: CodeIn, request: Request, auth: Auth = Depends(authenticated_partial)):
+    if _ip_limited(client_ip(request)):
+        raise problem(429, "trop de tentatives, réessayez plus tard", "rate_limited")
     if not auth.user.mfa_secret_enc or not verify_totp(decrypt_secret(auth.user.mfa_secret_enc), body.code):
+        _ip_failure(client_ip(request))
         raise problem(400, "code invalide", "invalid_code")
     auth.user.mfa_enabled = True
     auth.session.mfa_ok = True

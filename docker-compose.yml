@@ -2,7 +2,7 @@
 name: uniaudit
 x-app: &app
   build: { context: ., dockerfile: infra/docker/api.Dockerfile }
-  env_file: .env
+  env_file: ${UNIAUDIT_ENV_FILE:-.env}
   environment:
     UNIAUDIT_DATABASE_URL: postgresql+psycopg://uniaudit_app:${UNIAUDIT_APP_DB_PASSWORD}@postgres:5432/uniaudit
     UNIAUDIT_DATABASE_ADMIN_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@postgres:5432/uniaudit

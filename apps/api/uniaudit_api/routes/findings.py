@@ -210,7 +210,7 @@ def retest(finding_id: uuid.UUID, ctx: Ctx = Depends(require("findings.retest"))
     ctx.db.commit()
     from .audits import enqueue, run_dict
 
-    enqueue(run.id, ctx.org_id)
+    enqueue(ctx, run)
     ctx.db.refresh(run)
     return run_dict(run)
 

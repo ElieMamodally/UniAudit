@@ -1,0 +1,184 @@
+# Render Blueprint (Docker). Renseigner les secrets marqués sync: false dans le dashboard Render.
+# Docs: https://render.com/docs/blueprint-spec
+databases:
+  - name: uniaudit-db
+    region: frankfurt
+    plan: 0.5c-1g
+    postgresMajorVersion: "16"
+    databaseName: uniaudit
+    user: uniaudit_owner
+    ipAllowList: [] # accès interne uniquement
+
+services:
+  - type: keyvalue
+    name: uniaudit-redis
+    region: frankfurt
+    plan: 256mb
+    ipAllowList: [] # accès interne uniquement
+
+  - type: web
+    name: uniaudit-api
+    region: frankfurt
+    plan: 0.5c-512mb
+    dockerfilePath: ./infra/docker/api.Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    disk:
+      name: uniaudit-reports
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: UNIAUDIT_ENV
+        value: prod
+      - key: UNIAUDIT_DATABASE_ADMIN_URL
+        fromDatabase:
+          name: uniaudit-db
+          property: connectionString
+      - key: UNIAUDIT_DATABASE_URL
+        fromDatabase:
+          name: uniaudit-db
+          property: connectionString
+      - key: UNIAUDIT_REDIS_URL
+        fromService:
+          type: keyvalue
+          name: uniaudit-redis
+          property: connectionString
+      - key: UNIAUDIT_SESSION_SECRET
+        generateValue: true
+      # Clé Fernet : doit être une clé valide (base64 URL-safe de 32 octets), saisie une seule fois.
+      - key: UNIAUDIT_SECRETS_KEY
+        sync: false
+      - key: UNIAUDIT_IP_PSEUDONYMIZATION_SALT
+        generateValue: true
+      - key: UNIAUDIT_PUBLIC_URL
+        sync: false
+      - key: UNIAUDIT_FRONTEND_ORIGIN
+        sync: false
+      - key: UNIAUDIT_COOKIE_SECURE
+        value: "true"
+      # Rôle unique non-superuser de Render : RLS FORCE actif sur toutes les tables métier.
+      - key: UNIAUDIT_ALLOW_SINGLE_ROLE
+        value: "true"
+    preDeployCommand: alembic upgrade head
+
+  - type: worker
+    name: uniaudit-worker
+    region: frankfurt
+    plan: 0.5c-512mb
+    dockerfilePath: ./infra/docker/api.Dockerfile
+    dockerContext: .
+    dockerCommand: celery -A uniaudit_worker.celery_app:celery worker --loglevel=INFO --concurrency=2
+    envVars:
+      - key: UNIAUDIT_ENV
+        value: prod
+      - key: UNIAUDIT_DATABASE_ADMIN_URL
+        fromDatabase:
+          name: uniaudit-db
+          property: connectionString
+      - key: UNIAUDIT_DATABASE_URL
+        fromDatabase:
+          name: uniaudit-db
+          property: connectionString
+      - key: UNIAUDIT_REDIS_URL
+        fromService:
+          type: keyvalue
+          name: uniaudit-redis
+          property: connectionString
+      - key: UNIAUDIT_SESSION_SECRET
+        fromService:
+          type: web
+          name: uniaudit-api
+          envVarKey: UNIAUDIT_SESSION_SECRET
+      - key: UNIAUDIT_SECRETS_KEY
+        fromService:
+          type: web
+          name: uniaudit-api
+          envVarKey: UNIAUDIT_SECRETS_KEY
+      - key: UNIAUDIT_IP_PSEUDONYMIZATION_SALT
+        fromService:
+          type: web
+          name: uniaudit-api
+          envVarKey: UNIAUDIT_IP_PSEUDONYMIZATION_SALT
+      - key: UNIAUDIT_PUBLIC_URL
+        fromService:
+          type: web
+          name: uniaudit-api
+          envVarKey: UNIAUDIT_PUBLIC_URL
+      - key: UNIAUDIT_FRONTEND_ORIGIN
+        fromService:
+          type: web
+          name: uniaudit-api
+          envVarKey: UNIAUDIT_FRONTEND_ORIGIN
+      - key: UNIAUDIT_COOKIE_SECURE
+        value: "true"
+      - key: UNIAUDIT_ALLOW_SINGLE_ROLE
+        value: "true"
+
+  - type: worker
+    name: uniaudit-beat
+    region: frankfurt
+    plan: 0.5c-512mb
+    dockerfilePath: ./infra/docker/api.Dockerfile
+    dockerContext: .
+    dockerCommand: celery -A uniaudit_worker.celery_app:celery beat --loglevel=INFO --schedule=/tmp/celerybeat-schedule
+    envVars:
+      - key: UNIAUDIT_ENV
+        value: prod
+      - key: UNIAUDIT_DATABASE_ADMIN_URL
+        fromDatabase:
+          name: uniaudit-db
+          property: connectionString
+      - key: UNIAUDIT_DATABASE_URL
+        fromDatabase:
+          name: uniaudit-db
+          property: connectionString
+      - key: UNIAUDIT_REDIS_URL
+        fromService:
+          type: keyvalue
+          name: uniaudit-redis
+          property: connectionString
+      - key: UNIAUDIT_SESSION_SECRET
+        fromService:
+          type: web
+          name: uniaudit-api
+          envVarKey: UNIAUDIT_SESSION_SECRET
+      - key: UNIAUDIT_SECRETS_KEY
+        fromService:
+          type: web
+          name: uniaudit-api
+          envVarKey: UNIAUDIT_SECRETS_KEY
+      - key: UNIAUDIT_IP_PSEUDONYMIZATION_SALT
+        fromService:
+          type: web
+          name: uniaudit-api
+          envVarKey: UNIAUDIT_IP_PSEUDONYMIZATION_SALT
+      - key: UNIAUDIT_PUBLIC_URL
+        fromService:
+          type: web
+          name: uniaudit-api
+          envVarKey: UNIAUDIT_PUBLIC_URL
+      - key: UNIAUDIT_FRONTEND_ORIGIN
+        fromService:
+          type: web
+          name: uniaudit-api
+          envVarKey: UNIAUDIT_FRONTEND_ORIGIN
+      - key: UNIAUDIT_COOKIE_SECURE
+        value: "true"
+      - key: UNIAUDIT_ALLOW_SINGLE_ROLE
+        value: "true"
+
+  - type: web
+    name: uniaudit-web
+    region: frankfurt
+    plan: 0.5c-512mb
+    dockerfilePath: ./infra/docker/web.Dockerfile
+    dockerContext: .
+    envVars:
+      # Adresse interne (réseau privé Render) du service API, en HTTP.
+      - key: API_UPSTREAM
+        fromService:
+          type: web
+          name: uniaudit-api
+          property: hostport
+      - key: API_SCHEME
+        value: http

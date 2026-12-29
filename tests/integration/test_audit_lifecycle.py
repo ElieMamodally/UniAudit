@@ -168,3 +168,22 @@ def test_scheduled_dispatch_skips_unvalidated(world, client):
     after = db.scalar(select(__import__("sqlalchemy").func.count()).select_from(AuditRun))
     db.close()
     assert after == before  # aucune cible validée : aucun audit lancé
+
+
+def test_queue_failure_does_not_block_target(client, world, site, monkeypatch):
+    """File indisponible : 503, audit en échec, et la cible reste auditable ensuite."""
+    from uniaudit_worker.tasks import run_audit
+
+    asset, _ = site
+    with monkeypatch.context() as m:
+        def down(*a, **k):
+            raise ConnectionError("redis injoignable")
+
+        m.setattr(run_audit, "delay", down)
+        r = client.post("/api/v1/audits", json={"asset_ids": [asset["id"]]})
+        assert r.status_code == 503 and r.json()["error"] == "queue_unavailable"
+    last = client.get("/api/v1/audits").json()["items"][0]
+    assert last["status"] == "failed" and last["finished_at"]
+    install_fake_site(monkeypatch, good=True)
+    install_fake_tls(monkeypatch, good=True)
+    _run(client, asset["id"])

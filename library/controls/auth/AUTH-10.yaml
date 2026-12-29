@@ -1,5 +1,5 @@
 id: AUTH-10
-version: 1
+version: 2
 title: Détection d'anomalies de connexion
 target: linux
 access_level: ssh_readonly

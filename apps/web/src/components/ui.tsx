@@ -2,7 +2,7 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
-import { Loader2, X, Inbox, AlertTriangle } from "lucide-react";
+import { Loader2, X, Inbox, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { cn, type Tone, BAND, pct } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -75,7 +75,7 @@ export function ScoreBadge({ value, band, size = "sm" }: { value?: number | null
   const color = { green: "text-emerald-600", orange: "text-orange-600", red: "text-red-600", unavailable: "text-slate-400" }[b];
   if (size === "lg")
     return (
-      <div className="flex items-baseline gap-2">
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className={cn("text-4xl font-bold tabular", color)}>{value === null || value === undefined ? "—" : Math.round(value)}</span>
         {value !== null && value !== undefined && <span className="text-sm text-slate-500">/ 100</span>}
         <MapBadge map={BAND} value={b} />
@@ -134,6 +134,15 @@ export const ErrorBox = ({ error }: { error: unknown }) =>
       </div>
     </div>
   ) : null;
+
+/** Retour visible après une action : en cours (pending) ou réussie. Annoncé par les lecteurs d'écran. */
+export const Notice = ({ pending, className, children }: { pending?: boolean; className?: string; children: React.ReactNode }) => (
+  <div role="status" className={cn("flex items-start gap-2 rounded-md border px-3 py-2 text-sm",
+    pending ? "border-slate-200 bg-slate-50 text-slate-700" : "border-emerald-200 bg-emerald-50 text-emerald-800", className)}>
+    {pending ? <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
+    <div>{children}</div>
+  </div>
+);
 
 export function PageHeader({ title, description, actions }: { title: string; description?: React.ReactNode; actions?: React.ReactNode }) {
   return (

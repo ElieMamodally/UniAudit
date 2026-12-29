@@ -1,5 +1,5 @@
 id: SRV-05
-version: 1
+version: 2
 title: Aucun compte inactif depuis plus de 90 jours
 target: linux
 access_level: ssh_readonly

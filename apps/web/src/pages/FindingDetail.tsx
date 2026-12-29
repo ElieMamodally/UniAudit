@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { RefreshCw, CheckCircle2, UserPlus, Pencil } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { Badge, Button, Card, CardBody, CardHeader, Dialog, ErrorBox, Field, Input, MapBadge, PageHeader, Select, Spinner, Textarea } from "@/components/ui";
+import { Badge, Button, Card, CardBody, CardHeader, Dialog, ErrorBox, Field, Input, MapBadge, Notice, PageHeader, Select, Spinner, Textarea } from "@/components/ui";
 import { PRIORITY, STATE, fmtDate, fmtDateTime } from "@/lib/utils";
 import { EvidenceDialog } from "./Results";
 
@@ -23,8 +23,8 @@ export default function FindingDetail() {
   const [evidence, setEvidence] = useState(false);
   const [comment, setComment] = useState("");
   const refresh = () => { qc.invalidateQueries({ queryKey: ["finding", id] }); qc.invalidateQueries({ queryKey: ["findings"] }); };
-  const retest = useMutation({ mutationFn: () => api(`/findings/${id}/retest`, { method: "POST" }), onSuccess: () => setTimeout(refresh, 1500) });
-  const fixed = useMutation({ mutationFn: () => api(`/findings/${id}/mark-fixed`, { body: {} }), onSuccess: refresh });
+  const retest = useMutation({ mutationFn: () => api(`/findings/${id}/retest`, { method: "POST" }), onSuccess: () => { fixed.reset(); setTimeout(refresh, 1500); } });
+  const fixed = useMutation({ mutationFn: () => api(`/findings/${id}/mark-fixed`, { body: {} }), onSuccess: () => { retest.reset(); refresh(); } });
   const addComment = useMutation({ mutationFn: () => api(`/findings/${id}/comments`, { body: { body: comment } }), onSuccess: () => { setComment(""); refresh(); } });
   if (q.isLoading) return <Spinner />;
   if (q.error) return <ErrorBox error={q.error} />;
@@ -39,7 +39,8 @@ export default function FindingDetail() {
           {can("findings.retest") && <Button loading={retest.isPending} onClick={() => retest.mutate()}><RefreshCw className="h-4 w-4" />Contre-vérifier</Button>}
         </>} />
       <ErrorBox error={retest.error || fixed.error} />
-      {retest.isSuccess && <p className="mb-4 text-sm text-brand-700">Contre-vérification lancée : seul ce contrôle est réexécuté sur cet actif.</p>}
+      {fixed.isSuccess && <Notice className="mb-4">Correction déclarée et ajoutée à l'historique. L'écart sera clos après deux résultats conformes consécutifs : lancez une contre-vérification pour le confirmer.</Notice>}
+      {retest.isSuccess && <Notice className="mb-4">Contre-vérification lancée : seul ce contrôle est réexécuté sur cet actif.</Notice>}
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader title="Constat" description={f.constat.auto_generated ? (f.validated ? "Validé par un auditeur" : "Généré automatiquement, à valider par un auditeur") : "Rédigé par un auditeur"}

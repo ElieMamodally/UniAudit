@@ -13,7 +13,7 @@ FORM = '<form method="post" action="/login"><input name="email"><input name="pas
 
 @app.get("/")
 def home():
-    return f"<h1>Espace client</h1><a href='/login'>Connexion</a>"
+    return "<h1>Espace client</h1><a href='/login'>Connexion</a>"
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -52,4 +52,4 @@ def well_known(name):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)  # noqa: S104 - laboratoire isolé
+    app.run(host="0.0.0.0", port=80)  # noqa: S104 - laboratoire isolé

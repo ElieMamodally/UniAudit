@@ -53,9 +53,10 @@ Les tests d'intégration recréent une base `uniaudit_test` et s'y connectent av
 ## 4. Laboratoire (cibles volontairement vulnérables)
 
 ```bash
-docker compose -f docker-compose.yml -f infra/lab/docker-compose.lab.yml up -d --build
+python infra/lab/init_env.py        # crée infra/lab/.env (secrets aléatoires, ignoré par Git)
+docker compose -p uniaudit-lab --env-file infra/lab/.env -f docker-compose.yml -f infra/lab/docker-compose.lab.yml up -d --build
 ```
-Cibles sur le réseau isolé `172.30.0.0/24` : `http://lab-web` (site), `http://lab-login:5000` (application de connexion, compte `test@lab.local` / `LabTest-2026`), `lab-linux` (SSH, compte `audit` / `AuditLab-2026`). L'API et le worker y sont autorisés par `UNIAUDIT_LAB_ALLOWED_CIDRS` ; les adresses link-local et de métadonnées cloud restent interdites.
+Cibles sur le réseau isolé `172.30.0.0/24` : `http://lab-web` (site), `http://lab-login` (application de connexion, compte `test@lab.local` / `LabTest-2026`), `lab-linux` (SSH, compte `audit` / `AuditLab-2026`). L'API et le worker y sont autorisés par `UNIAUDIT_LAB_ALLOWED_CIDRS` ; les adresses link-local et de métadonnées cloud restent interdites.
 Validation de propriété : méthode « fichier HTTP », puis écrire le jeton affiché dans `infra/lab/well-known/uniaudit-verification.txt`.
 **Ne jamais exposer le laboratoire.**
 

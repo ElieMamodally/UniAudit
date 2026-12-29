@@ -1,20 +1,29 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, ArrowLeft } from "lucide-react";
+import { Link } from "react-router-dom";
 import { api, ApiError } from "@/lib/api";
 import { useAuth, type Me } from "@/lib/auth";
 import { Button, ErrorBox, Field, Input } from "@/components/ui";
 
-function Shell({ children, subtitle }: { children: React.ReactNode; subtitle: string }) {
+function Shell({ children, subtitle, backTo }: { children: React.ReactNode; subtitle: string; backTo?: string }) {
   return (
     <div className="flex min-h-full items-center justify-center bg-navy-900 px-4 py-12">
       <div className="w-full max-w-sm">
+        {backTo && (
+          <Link to={backTo} className="mb-6 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white">
+            <ArrowLeft className="h-4 w-4" /> Retour
+          </Link>
+        )}
         <div className="mb-8 flex flex-col items-center text-center">
-          <ShieldCheck className="h-10 w-10 text-brand-400" />
-          <h1 className="mt-3 text-2xl font-semibold text-white">UniAudit</h1>
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-500/10 ring-1 ring-brand-400/20">
+            <ShieldCheck className="h-8 w-8 text-brand-400" />
+          </div>
+          <h1 className="mt-4 text-2xl font-semibold text-white">UniAudit</h1>
           <p className="mt-1 text-sm text-slate-400">{subtitle}</p>
         </div>
-        <div className="rounded-xl bg-white p-6 shadow-xl">{children}</div>
+        <div className="rounded-xl border border-white/10 bg-white p-6 shadow-2xl">{children}</div>
+        <p className="mt-6 text-center text-xs text-slate-500">Accès réservé aux utilisateurs autorisés.</p>
       </div>
     </div>
   );
@@ -54,7 +63,7 @@ export default function Login() {
 
   if (forgot)
     return (
-      <Shell subtitle="Réinitialisation du mot de passe">
+      <Shell subtitle="Réinitialisation du mot de passe" backTo="/">
         {sent ? <p className="text-sm text-slate-600">Si un compte correspond à cette adresse, un lien valable 30 minutes vient d'être envoyé.</p> : (
           <form onSubmit={reset} className="space-y-4">
             <Field label="Adresse e-mail"><Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
@@ -67,7 +76,7 @@ export default function Login() {
     );
 
   return (
-    <Shell subtitle="Connectez-vous à votre espace">
+    <Shell subtitle="Connectez-vous à votre espace" backTo="/">
       <form onSubmit={submit} className="space-y-4">
         <Field label="Adresse e-mail"><Input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Field label="Mot de passe"><Input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
@@ -105,7 +114,7 @@ export function MfaSetup() {
 
   return (
     <Shell subtitle="Double authentification obligatoire pour votre rôle">
-      <p className="text-sm text-slate-600">Scannez ce QR code avec une application d'authentification (FreeOTP, Aegis, Google Authenticator…), puis saisissez le code affiché.</p>
+      <p className="text-sm text-slate-600">Scannez ce QR code avec une application d'authentification (FreeOTP, Aegis, Google Authenticator), puis saisissez le code affiché.</p>
       {qr && <img src={qr} alt="QR code de configuration TOTP" className="mx-auto my-4 h-48 w-48" />}
       {secret && <p className="mb-4 break-all rounded bg-slate-50 p-2 text-center font-mono text-xs text-slate-600">{secret.secret}</p>}
       <form onSubmit={verify} className="space-y-4">

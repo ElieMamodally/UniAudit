@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from . import rbac
 from .db import new_session, set_context
 from .models import AuditLog, Membership, Organization, User, UserSession
-from .security import pseudonymize_ip, redact, token_hash
+from .security import constant_eq, pseudonymize_ip, redact, token_hash
 
 SESSION_COOKIE = "ua_session"
 CSRF_COOKIE = "ua_csrf"
@@ -67,7 +67,7 @@ def _load_session(request: Request, db: Session, require_mfa: bool) -> Auth:
         raise problem(403, "configuration de la double authentification requise", "mfa_setup_required")
     if request.method in UNSAFE:
         sent = request.headers.get(CSRF_HEADER, "")
-        if not sent or sent != s.csrf_token or request.cookies.get(CSRF_COOKIE) != s.csrf_token:
+        if not sent or not constant_eq(sent, s.csrf_token) or not constant_eq(request.cookies.get(CSRF_COOKIE, ""), s.csrf_token):
             raise problem(403, "jeton CSRF invalide", "csrf")
     db.info["user_id"] = user.id
     return Auth(user, s, db)

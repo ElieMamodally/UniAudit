@@ -1,6 +1,7 @@
 """/audits, /schedules, /results (CDC F-07, F-08)."""
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import UTC, datetime
 
@@ -17,6 +18,7 @@ from ..services.library_service import effective_controls
 from ..services.ownership import is_authorized
 
 router = APIRouter(tags=["audits"])
+log = logging.getLogger("uniaudit.audit")
 
 
 def run_dict(r: AuditRun) -> dict:
@@ -33,10 +35,23 @@ class RunIn(BaseModel):
     control_codes: list[str] | None = None
 
 
-def enqueue(run_id: uuid.UUID, org_id: uuid.UUID) -> None:
+def enqueue(ctx: Ctx, run: AuditRun) -> None:
+    """Met l'audit en file. Si la file est indisponible, l'audit est marqué en échec :
+    resté « en attente », il bloquerait tout nouvel audit de ces cibles."""
     from uniaudit_worker.tasks import run_audit
 
-    run_audit.delay(str(run_id), str(org_id))
+    try:
+        run_audit.delay(str(run.id), str(ctx.org_id))
+    except Exception as exc:
+        log.exception("mise en file impossible pour l'audit %s", run.id)
+        ctx.db.refresh(run)
+        if run.status == "queued":
+            run.status, run.error, run.finished_at = "failed", "file d'exécution indisponible", now()
+            ctx.log("audit.enqueue_failed", "audit", run.id)
+            ctx.db.commit()
+            raise problem(503, "file d'exécution indisponible : réessayez dans quelques instants",
+                          "queue_unavailable") from exc
+        raise
 
 
 @router.post("/audits", status_code=202)
@@ -52,7 +67,7 @@ def start(body: RunIn, ctx: Ctx = Depends(require("audits.run"))):
         raise problem(409, str(exc), "audit_conflict") from exc
     ctx.log("audit.requested", "audit", run.id, {"assets": [str(a) for a in body.asset_ids]})
     ctx.db.commit()
-    enqueue(run.id, ctx.org_id)
+    enqueue(ctx, run)
     ctx.db.refresh(run)
     return run_dict(run)
 

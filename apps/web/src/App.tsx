@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/auth";
 import { Spinner } from "@/components/ui";
 import Layout from "@/components/Layout";
 import Login, { MfaSetup } from "@/pages/Login";
+import Landing from "@/pages/Landing";
 import { AcceptInvitation, ResetPassword } from "@/pages/Public";
 import Dashboard from "@/pages/Dashboard";
 import Services from "@/pages/Services";
@@ -34,13 +35,23 @@ function Guard({ perm, children }: { perm: string; children: ReactNode }) {
 
 export default function App() {
   const { me, loading } = useAuth();
-  if (loading) return <Spinner />;
+  if (loading) {
+    return (
+      <div className="flex min-h-full items-center justify-center bg-navy-900">
+        <Spinner />
+      </div>
+    );
+  }
   return (
     <Routes>
       <Route path="/invitation" element={<AcceptInvitation />} />
       <Route path="/reinitialisation" element={<ResetPassword />} />
       {!me ? (
-        <Route path="*" element={<Login />} />
+        <>
+          <Route path="/" element={<Landing />} />
+          <Route path="/connexion" element={<Login />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </>
       ) : !me.mfa_ok ? (
         <Route path="*" element={<MfaSetup />} />
       ) : (

@@ -1,0 +1,17 @@
+# Le contexte ne doit contenir ni secrets ni dépendances de la machine hôte
+.git
+**/.env
+**/.env.*
+!.env.example
+**/node_modules
+**/dist
+**/__pycache__
+**/*.egg-info
+.venv
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.coverage
+storage
+*.docx
+*.pdf

@@ -1,5 +1,5 @@
 id: SRV-07
-version: 1
+version: 2
 title: Aucune mise à jour de sécurité en attente
 target: linux
 access_level: ssh_readonly

@@ -21,7 +21,7 @@ export function AcceptInvitation() {
   }
   return (
     <Shell subtitle="Rejoindre une organisation">
-      {done ? <p className="text-sm text-slate-600">Invitation acceptée. <Link className="text-brand-700 underline" to="/">Se connecter</Link></p> : (
+      {done ? <p className="text-sm text-slate-600">Invitation acceptée. <Link className="text-brand-700 underline" to="/connexion">Se connecter</Link></p> : (
         <form onSubmit={submit} className="space-y-4">
           <Field label="Nom complet"><Input value={fullName} onChange={(e) => setFullName(e.target.value)} /></Field>
           <Field label="Mot de passe" hint={`${POLICY} Laissez vide si vous avez déjà un compte.`}><Input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
@@ -47,7 +47,7 @@ export function ResetPassword() {
   }
   return (
     <Shell subtitle="Nouveau mot de passe">
-      {done ? <p className="text-sm text-slate-600">Mot de passe modifié ; toutes vos sessions ont été fermées. <Link className="text-brand-700 underline" to="/">Se connecter</Link></p> : (
+      {done ? <p className="text-sm text-slate-600">Mot de passe modifié ; toutes vos sessions ont été fermées. <Link className="text-brand-700 underline" to="/connexion">Se connecter</Link></p> : (
         <form onSubmit={submit} className="space-y-4">
           <Field label="Nouveau mot de passe" hint={POLICY}><Input type="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
           <ErrorBox error={error} />
