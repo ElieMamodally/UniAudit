@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, RefreshCw } from "lucide-react";
+import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Badge, Button, Card, CardHeader, Dialog, ErrorBox, Field, Input, PageHeader, Select, Spinner, Table, Td, Th } from "@/components/ui";
@@ -11,6 +11,7 @@ export default function Platform() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["platform-orgs"], queryFn: () => api("/admin/organizations"), enabled: !!me?.is_platform_admin });
   const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null);
   const status = useMutation({ mutationFn: ({ id, s }: any) => api(`/admin/organizations/${id}`, { method: "PATCH", body: { status: s } }), onSuccess: () => qc.invalidateQueries({ queryKey: ["platform-orgs"] }) });
   const sync = useMutation({ mutationFn: () => api("/admin/library/sync", { method: "POST" }) });
   if (!me?.is_platform_admin) return <p className="text-sm text-slate-600">Réservé à l'administrateur de la plateforme.</p>;
@@ -32,14 +33,33 @@ export default function Platform() {
               <tr key={o.id}>
                 <Td className="font-medium">{o.name}</Td><Td>{o.profile_title}</Td><Td className="tabular">{o.members}</Td><Td className="text-xs">{fmtDate(o.created_at)}</Td>
                 <Td>{o.status === "active" ? <Badge tone="green">Active</Badge> : <Badge tone="red">Suspendue</Badge>}</Td>
-                <Td className="text-right"><Button size="sm" variant="ghost" onClick={() => status.mutate({ id: o.id, s: o.status === "active" ? "suspended" : "active" })}>{o.status === "active" ? "Suspendre" : "Réactiver"}</Button></Td>
+                <Td className="whitespace-nowrap text-right">{o.deletable && <Button size="sm" variant="ghost" className="text-red-700 hover:bg-red-50" onClick={() => setDeleting(o)}><Trash2 className="h-3.5 w-3.5" />Supprimer</Button>}<Button size="sm" variant="ghost" onClick={() => status.mutate({ id: o.id, s: o.status === "active" ? "suspended" : "active" })}>{o.status === "active" ? "Suspendre" : "Réactiver"}</Button></Td>
               </tr>
             ))}</tbody>
           </Table>
         )}
       </Card>
       {creating && <CreateOrg onClose={() => { setCreating(false); refresh(); }} />}
+      {deleting && <DeleteOrg org={deleting} onClose={() => setDeleting(null)} />}
     </>
+  );
+}
+
+function DeleteOrg({ org, onClose }: { org: { id: string; name: string }; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [name, setName] = useState("");
+  const m = useMutation({
+    mutationFn: () => api(`/admin/organizations/${org.id}/delete`, { body: { confirm_name: name } }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["platform-orgs"] }); onClose(); },
+  });
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={`Supprimer « ${org.name} »`} description="Suppression définitive. Les invitations en attente seront annulées ; la trace reste dans le journal de la plateforme.">
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+        <Field label={`Pour confirmer, saisissez le nom : ${org.name}`}><Input required autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <ErrorBox error={m.error} />
+        <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={onClose}>Annuler</Button><Button variant="danger" loading={m.isPending} disabled={name.trim() !== org.name.trim()}>Supprimer définitivement</Button></div>
+      </form>
+    </Dialog>
   );
 }
 
