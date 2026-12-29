@@ -1,13 +1,19 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { api } from "@/lib/api";
 import { Button, ErrorBox, Field, Input } from "@/components/ui";
 import { Shell } from "./Login";
 
 const POLICY = "12 caractères minimum, sans reprendre votre adresse e-mail ; une phrase de passe est idéale.";
 
+/** Jeton lu dans le fragment (#token=…) : le navigateur ne le transmet jamais au serveur. */
+function useLinkToken() {
+  const { hash, search } = useLocation();
+  return new URLSearchParams(hash.slice(1)).get("token") ?? new URLSearchParams(search).get("token");
+}
+
 export function AcceptInvitation() {
-  const [params] = useSearchParams();
+  const token = useLinkToken();
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
   const [done, setDone] = useState(false);
@@ -16,7 +22,7 @@ export function AcceptInvitation() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    try { await api("/auth/invitations/accept", { body: { token: params.get("token"), full_name: fullName, password: password || undefined } }); setDone(true); }
+    try { await api("/auth/invitations/accept", { body: { token: token, full_name: fullName, password: password || undefined } }); setDone(true); }
     catch (err) { setError(err); } finally { setBusy(false); }
   }
   return (
@@ -34,7 +40,7 @@ export function AcceptInvitation() {
 }
 
 export function ResetPassword() {
-  const [params] = useSearchParams();
+  const token = useLinkToken();
   const [password, setPassword] = useState("");
   const [done, setDone] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -42,7 +48,7 @@ export function ResetPassword() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    try { await api("/auth/password-reset/confirm", { body: { token: params.get("token"), new_password: password } }); setDone(true); }
+    try { await api("/auth/password-reset/confirm", { body: { token: token, new_password: password } }); setDone(true); }
     catch (err) { setError(err); } finally { setBusy(false); }
   }
   return (

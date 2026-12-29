@@ -38,10 +38,10 @@ class RunIn(BaseModel):
 def enqueue(ctx: Ctx, run: AuditRun) -> None:
     """Met l'audit en file. Si la file est indisponible, l'audit est marqué en échec :
     resté « en attente », il bloquerait tout nouvel audit de ces cibles."""
-    from uniaudit_worker.tasks import run_audit
+    from uniaudit_worker.tasks import submit_audit
 
     try:
-        run_audit.delay(str(run.id), str(ctx.org_id))
+        submit_audit(str(run.id), str(ctx.org_id))
     except Exception as exc:
         log.exception("mise en file impossible pour l'audit %s", run.id)
         ctx.db.refresh(run)

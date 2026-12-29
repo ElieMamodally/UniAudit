@@ -126,6 +126,8 @@ def client(database):
 
 def login(client, world: World, key: str):
     u = world.users[key]
+    with psycopg.connect(f"{ADMIN_BASE}/{DB}", autocommit=True) as c:  # connexions répétées dans la même fenêtre TOTP
+        c.execute("UPDATE users SET mfa_last_step = NULL WHERE id = %s", (u["id"],))
     body = {"email": u["email"], "password": PASSWORD}
     if u["secret"] and key.split("_")[0] in ("admin", "auditor"):
         body["otp"] = pyotp.TOTP(u["secret"]).now()

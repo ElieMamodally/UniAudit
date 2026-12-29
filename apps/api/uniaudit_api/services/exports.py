@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 import zipfile
 from datetime import datetime
 
@@ -13,6 +14,13 @@ from uniaudit_engine.result import canonical_json, sha256_hex
 
 from ..deps import now
 from ..models import Asset, Evidence, Organization, Result
+
+
+def csv_safe(value):
+    """Neutralise les formules (=, +, -, @…) : les valeurs relevées viennent de cibles non fiables."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
 
 
 def results_csv(db: Session, org: Organization, start: datetime, end: datetime) -> str:
@@ -25,9 +33,9 @@ def results_csv(db: Session, org: Organization, start: datetime, end: datetime) 
                       .where(Result.organization_id == org.id, Result.checked_at >= start, Result.checked_at <= end)
                       .order_by(Result.checked_at))
     for r, a, e in rows:
-        w.writerow([r.checked_at.isoformat(), a.name, a.address, r.control_code, r.control_version, r.status,
-                    json.dumps(r.observed_value, ensure_ascii=False), r.method, r.message or "", r.access_level,
-                    r.weight, e.sha256 if e else ""])
+        w.writerow([csv_safe(x) for x in (r.checked_at.isoformat(), a.name, a.address, r.control_code, r.control_version,
+                    r.status, json.dumps(r.observed_value, ensure_ascii=False), r.method, r.message or "",
+                    r.access_level, r.weight, e.sha256 if e else "")])
     return buf.getvalue()
 
 
@@ -45,7 +53,8 @@ def evidence_archive(db: Session, org: Organization, start: datetime, end: datet
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for r, e, a in db.execute(q.order_by(Result.checked_at)):
             body = canonical_json(e.content)
-            name = f"evidence/{r.checked_at:%Y%m%dT%H%M%S}_{a.name}_{r.control_code}_{e.id}.json".replace(" ", "_")
+            label = re.sub(r"[^\w-]+", "_", a.name)[:60]  # pas de « ../ » dans l'archive
+            name = f"evidence/{r.checked_at:%Y%m%dT%H%M%S}_{label}_{r.control_code}_{e.id}.json"
             z.writestr(name, body)
             recomputed = sha256_hex(e.content)
             entries.append({"file": name, "sha256": sha256_hex(body), "recorded_sha256": e.sha256,

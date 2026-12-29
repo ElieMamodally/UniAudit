@@ -5,7 +5,7 @@ import time
 from collections import defaultdict, deque
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -53,7 +53,11 @@ def _ip_limited(ip: str | None, record: bool = True) -> bool:
     """Vrai si l'IP a dépassé 20 événements en 5 minutes ; `record` ajoute l'événement courant."""
     if not ip:
         return False
-    q, t = _ip_attempts[ip], time.monotonic()
+    t = time.monotonic()
+    if len(_ip_attempts) > 5000:  # borne mémoire : on oublie les adresses inactives
+        for k in [k for k, v in list(_ip_attempts.items()) if not v or t - v[-1] > 300]:
+            _ip_attempts.pop(k, None)
+    q = _ip_attempts[ip]
     while q and t - q[0] > 300:
         q.popleft()
     if record:
@@ -70,6 +74,15 @@ class LoginIn(BaseModel):
     email: EmailStr
     password: str = Field(max_length=256)
     otp: str | None = Field(default=None, max_length=10)
+
+
+def _account_failure(user: User) -> None:
+    """Échec de mot de passe OU de code TOTP : même compteur, même verrouillage."""
+    s = get_settings()
+    user.failed_logins += 1
+    if user.failed_logins >= s.login_max_failures:
+        user.locked_until = now() + timedelta(minutes=s.login_lock_minutes)
+        user.failed_logins = 0
 
 
 def requires_mfa(db: Session, user: User) -> bool:
@@ -105,14 +118,14 @@ def me_payload(db: Session, user: User, sess: UserSession) -> dict:
              "role_label": ROLE_LABELS_FR[m.role], "status": o.status,
              "expires_at": m.expires_at.isoformat() if m.expires_at else None}
             for m, o in rows if (m.expires_at is None or m.expires_at > now())]
+    required = requires_mfa(db, user)
     return {"id": str(user.id), "email": user.email, "full_name": user.full_name, "mfa_enabled": user.mfa_enabled,
-            "mfa_required": requires_mfa(db, user), "mfa_ok": sess.mfa_ok,
+            "mfa_required": required, "mfa_ok": sess.mfa_ok and (user.mfa_enabled or not required),
             "is_platform_admin": user.is_platform_admin, "organizations": orgs, "csrf_token": sess.csrf_token}
 
 
 @router.post("/login")
 def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
-    s = get_settings()
     ip = client_ip(request)
     if _ip_limited(ip, record=False):  # seuls les échecs sont comptés
         raise problem(429, "trop de tentatives, réessayez plus tard", "rate_limited")
@@ -129,10 +142,7 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
         db.commit()
         raise problem(429, "compte temporairement verrouillé après plusieurs échecs", "locked")
     if not user.is_active or not verify_password(user.password_hash, body.password):
-        user.failed_logins += 1
-        if user.failed_logins >= s.login_max_failures:
-            user.locked_until = now() + timedelta(minutes=s.login_lock_minutes)
-            user.failed_logins = 0
+        _account_failure(user)
         journal(db, None, user.id, "auth.login_failed", "user", user.id, {"reason": "password"}, request)
         db.commit()
         _ip_failure(ip)
@@ -141,12 +151,14 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
     if user.mfa_enabled:
         if not body.otp:
             raise problem(401, "code de double authentification requis", "mfa_required")
-        if not verify_totp(decrypt_secret(user.mfa_secret_enc or ""), body.otp):
-            user.failed_logins += 1
+        step = verify_totp(decrypt_secret(user.mfa_secret_enc or ""), body.otp, user.mfa_last_step)
+        if step is None:
+            _account_failure(user)
             journal(db, None, user.id, "auth.login_failed", "user", user.id, {"reason": "otp"}, request)
             db.commit()
             _ip_failure(ip)
             raise generic
+        user.mfa_last_step = step
     elif requires_mfa(db, user):
         mfa_ok = False  # session limitée à la configuration de la MFA
     user.failed_logins, user.locked_until, user.last_login_at = 0, None, now()
@@ -187,10 +199,13 @@ class CodeIn(BaseModel):
 def mfa_verify(body: CodeIn, request: Request, auth: Auth = Depends(authenticated_partial)):
     if _ip_limited(client_ip(request)):
         raise problem(429, "trop de tentatives, réessayez plus tard", "rate_limited")
-    if not auth.user.mfa_secret_enc or not verify_totp(decrypt_secret(auth.user.mfa_secret_enc), body.code):
+    if auth.user.mfa_enabled:
+        raise problem(409, "double authentification déjà active")
+    step = verify_totp(decrypt_secret(auth.user.mfa_secret_enc), body.code) if auth.user.mfa_secret_enc else None
+    if step is None:
         _ip_failure(client_ip(request))
         raise problem(400, "code invalide", "invalid_code")
-    auth.user.mfa_enabled = True
+    auth.user.mfa_enabled, auth.user.mfa_last_step = True, step
     auth.session.mfa_ok = True
     journal(auth.db, None, auth.user.id, "auth.mfa_enabled", "user", auth.user.id, None, request)
     return me_payload(auth.db, auth.user, auth.session)
@@ -201,7 +216,7 @@ class ResetRequestIn(BaseModel):
 
 
 @router.post("/password-reset/request", status_code=202)
-def reset_request(body: ResetRequestIn, request: Request, db: Session = Depends(get_db)):
+def reset_request(body: ResetRequestIn, request: Request, tasks: BackgroundTasks, db: Session = Depends(get_db)):
     if _ip_limited(client_ip(request)):
         raise problem(429, "trop de demandes", "rate_limited")
     user = db.scalar(select(User).where(func.lower(User.email) == body.email.lower(), User.is_active))
@@ -209,9 +224,10 @@ def reset_request(body: ResetRequestIn, request: Request, db: Session = Depends(
         token = new_token()
         db.add(OneTimeToken(purpose="password_reset", token_hash=token_hash(token), user_id=user.id,
                             expires_at=now() + timedelta(minutes=30)))
-        send_email([user.email], "[UniAudit] Réinitialisation du mot de passe",
+        # Après la réponse : ni le délai ni un échec SMTP ne doivent révéler l'existence du compte
+        tasks.add_task(send_email, [user.email], "[UniAudit] Réinitialisation du mot de passe",
                    f"Lien valable 30 minutes, utilisable une seule fois :\n"
-                   f"{get_settings().public_url}/reinitialisation?token={token}\n"
+                   f"{get_settings().public_url}/reinitialisation#token={token}\n"
                    "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.")
         journal(db, None, user.id, "auth.password_reset_requested", "user", user.id, None, request)
     return {"message": "si le compte existe, un lien a été envoyé"}  # réponse identique dans tous les cas
@@ -272,7 +288,8 @@ def accept_invitation(body: AcceptIn, request: Request, db: Session = Depends(ge
     set_context(db, org_id=t.organization_id, user_id=user.id)
     if db.scalar(select(Membership).where(Membership.user_id == user.id,
                                           Membership.organization_id == t.organization_id)) is None:
-        db.add(Membership(user_id=user.id, organization_id=t.organization_id, role=t.role))
+        db.add(Membership(user_id=user.id, organization_id=t.organization_id, role=t.role,
+                          expires_at=t.membership_expires_at))
     journal(db, t.organization_id, user.id, "member.joined", "user", user.id, {"role": t.role}, request)
     return {"ok": True, "email": user.email}
 
@@ -284,7 +301,11 @@ class PasswordChangeIn(BaseModel):
 
 @router.post("/password/change")
 def change_password(body: PasswordChangeIn, request: Request, auth: Auth = Depends(authenticated)):
+    ip = client_ip(request)
+    if _ip_limited(ip, record=False):
+        raise problem(429, "trop de tentatives, réessayez plus tard", "rate_limited")
     if not verify_password(auth.user.password_hash, body.current_password):
+        _ip_failure(ip)
         raise problem(400, "mot de passe actuel incorrect")
     try:
         check_password_policy(body.new_password, auth.user.email)

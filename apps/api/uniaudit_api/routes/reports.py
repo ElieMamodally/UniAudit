@@ -4,11 +4,10 @@ from __future__ import annotations
 import hashlib
 import uuid
 from datetime import datetime, timedelta
-from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
@@ -68,12 +67,13 @@ def download(report_id: uuid.UUID, ctx: Ctx = Depends(require("reports.read"))):
     r = get_or_404(ctx.db, Report, report_id, ctx.org_id)
     if r.type not in REPORT_TYPES_BY_ROLE.get(ctx.role, set()):
         raise problem(404, "introuvable")
-    if not report_service.verify_file(r):
+    pdf = report_service.load_pdf(r)
+    if pdf is None:
         raise problem(409, "fichier absent ou altéré : empreinte SHA-256 différente", "integrity")
     ctx.log("report.downloaded", "report", r.id)
-    return FileResponse(Path(r.file_path), media_type="application/pdf",
-                        filename=f"uniaudit_{r.type}_{r.period_end:%Y%m%d}.pdf",
-                        headers={"X-Content-SHA256": r.sha256})
+    name = f"uniaudit_{r.type}_{r.period_end:%Y%m%d}.pdf"
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"', "X-Content-SHA256": r.sha256})
 
 
 @router.post("/reports/verify")

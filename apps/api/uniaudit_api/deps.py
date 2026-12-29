@@ -1,6 +1,7 @@
 """Dépendances FastAPI : session, CSRF, organisation active, permissions, journal."""
 from __future__ import annotations
 
+import ipaddress
 import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -12,6 +13,7 @@ from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 
 from . import rbac
+from .config import get_settings
 from .db import new_session, set_context
 from .models import AuditLog, Membership, Organization, User, UserSession
 from .security import constant_eq, pseudonymize_ip, redact, token_hash
@@ -27,6 +29,14 @@ def now() -> datetime:
 
 
 def client_ip(request: Request) -> str | None:
+    """Adresse du client. Derrière un proxy, seul l'en-tête que celui-ci réécrit toujours est fiable
+    (UNIAUDIT_CLIENT_IP_HEADER) ; X-Forwarded-For peut être préfixé par le client."""
+    header = get_settings().client_ip_header
+    if header and (value := request.headers.get(header, "").strip()):
+        try:
+            return str(ipaddress.ip_address(value))
+        except ValueError:
+            pass
     return request.client.host if request.client else None
 
 
@@ -121,6 +131,12 @@ def active_membership(db: Session, user_id: uuid.UUID, org_id: uuid.UUID) -> Mem
     return m
 
 
+def _require_enrolled_mfa(auth: Auth) -> None:
+    """Un membre promu en cours de session ne doit pas exercer un rôle privilégié sans MFA."""
+    if not auth.user.mfa_enabled:
+        raise problem(403, "configuration de la double authentification requise", "mfa_setup_required")
+
+
 def require(permission: str):
     """Vérifie l'organisation active (en-tête X-Organization-Id), l'adhésion et la permission,
     puis place la session base de données dans le contexte RLS de cette organisation."""
@@ -144,6 +160,8 @@ def require(permission: str):
             raise problem(403, "organisation suspendue", "suspended")
         if not rbac.allowed(m.role, permission):
             raise problem(403, "action non autorisée pour votre rôle", "forbidden")
+        if m.role in rbac.PRIVILEGED_ROLES:
+            _require_enrolled_mfa(auth)
         return Ctx(auth.user, m.role, org_id, auth.db, request)
 
     return dep
@@ -152,6 +170,7 @@ def require(permission: str):
 def require_platform_admin(request: Request, auth: Auth = Depends(authenticated)) -> Auth:
     if not auth.user.is_platform_admin:
         raise problem(403, "réservé à l'administrateur plateforme", "forbidden")
+    _require_enrolled_mfa(auth)
     set_context(auth.db, org_id=None, user_id=auth.user.id, platform=True)
     return auth
 

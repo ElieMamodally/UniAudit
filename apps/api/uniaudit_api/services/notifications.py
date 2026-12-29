@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 import smtplib
+import ssl
 from email.message import EmailMessage
 
 from sqlalchemy import select
@@ -16,22 +17,31 @@ from ..models import Asset, AuditRun, Correlation, Finding, Organization, Result
 log = logging.getLogger("uniaudit.notifications")
 
 
-def send_email(to: list[str], subject: str, body: str) -> None:
+def send_email(to: list[str], subject: str, body: str) -> bool:
+    """Envoie un message ; renvoie False (sans lever) si l'envoi n'a pas eu lieu."""
     s = get_settings()
     if not to:
-        return
+        return False
     if not s.smtp_host:
-        log.info("[e-mail console] à %s — %s\n%s", ", ".join(to), subject, body)
-        return
+        if s.is_prod:  # le corps contient des liens à usage unique : jamais dans les journaux de production
+            log.warning("e-mail non envoyé (SMTP non configuré) : %s", subject)
+        else:
+            log.info("[e-mail console] à %s — %s\n%s", ", ".join(to), subject, body)
+        return False
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = s.smtp_from, ", ".join(to), subject
     msg.set_content(body)
-    with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=15) as smtp:
-        if s.smtp_starttls:
-            smtp.starttls()
-        if s.smtp_user:
-            smtp.login(s.smtp_user, s.smtp_password)
-        smtp.send_message(msg)
+    try:
+        with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=15) as smtp:
+            if s.smtp_starttls:
+                smtp.starttls(context=ssl.create_default_context())  # certificat du serveur vérifié
+            if s.smtp_user:
+                smtp.login(s.smtp_user, s.smtp_password)
+            smtp.send_message(msg)
+    except (OSError, smtplib.SMTPException):
+        log.exception("envoi SMTP impossible : %s", subject)
+        return False
+    return True
 
 
 def after_run(db: Session, org: Organization, run: AuditRun, new: list[Finding], correlations: list[Correlation]):

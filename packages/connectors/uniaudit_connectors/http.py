@@ -12,6 +12,7 @@ import httpx
 from uniaudit_engine.connector import CheckContext, Connector, check, register_connector
 from uniaudit_engine.result import NotApplicable, NotVerifiable, Observation, Status
 
+from .guarded import guarded_client
 from .html_utils import login_form, meta_generator
 
 
@@ -29,8 +30,8 @@ class HTTPConnector(Connector):
         # Le laboratoire peut utiliser un certificat autosigné : la collecte HTTP continue,
         # mais WEB-05/WEB-06 restent évalués en mode strict par le connecteur TLS.
         self.verify = not self.target.params.get("allow_invalid_certificate", False)
-        self.client = httpx.Client(verify=self.verify, timeout=self.options.timeout_s, follow_redirects=False,
-                                   headers={"User-Agent": self.options.user_agent})
+        self.client = guarded_client(guard=self.guard, verify=self.verify, timeout=self.options.timeout_s,
+                                     user_agent=self.options.user_agent)
         self.count = 0
 
     def _guard_url(self, url: str) -> None:

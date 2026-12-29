@@ -6,11 +6,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home --uid 10001 uniaudit
 WORKDIR /app
-COPY pyproject.toml ./
+COPY pyproject.toml constraints.txt ./
 COPY packages ./packages
 COPY apps/api ./apps/api
 COPY apps/worker ./apps/worker
-RUN pip install .
+RUN pip install -c constraints.txt .
 COPY library ./library
 COPY migrations ./migrations
 COPY alembic.ini ./
